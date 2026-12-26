@@ -41,7 +41,13 @@ You need Node, Chrome or Edge, ffmpeg 8 or newer, and the command-line AI agent 
 5. In Vercel, import the project, paste everything from `vercel.env` into Environment Variables, and deploy.
 6. Put the website's address after `SITE_URL=` in `.env`.
 7. Copy `SHARE_KEY` for the iPhone Shortcut below, then delete `vercel.env`.
-8. `npm run helper`
+8. `npm run shortcuts` puts **Reelax On** and **Reelax Off** on your desktop.
+
+## Turn it on and off
+
+Double-click **Reelax On** when you want your PC to read reels and do approved steps. It runs without a window. **Reelax Off** stops it, and asks first if it's in the middle of something. It never starts by itself with Windows.
+
+If something goes wrong, `helper.log` in the project folder says what. To watch it work in a window instead, use `npm run helper`.
 
 ## Share from Instagram on an iPhone
 
@@ -78,7 +84,8 @@ How the parts work together is in [docs/architecture.md](docs/architecture.md).
 
 | Command | What it does |
 |---|---|
-| `npm run helper` | Starts the helper on this PC |
+| `npm run shortcuts` | Puts the on and off shortcuts on your desktop |
+| `npm run helper` | Starts the helper in this window |
 | `npm run read -- LINK` | Shows what can be read from one reel |
 | `npm run plan -- LINK` | Makes a plan and changes nothing |
 | `npm run demo` | Runs the website on throwaway data |
