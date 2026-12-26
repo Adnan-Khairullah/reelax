@@ -8,4 +8,5 @@ First version, named Reelax.
 - The helper on the PC reads the caption, pictures and speech of each reel and makes a plan with links.
 - Approve single steps. Claude does only those and reports back on the website.
 - Sign in once per device.
+- Animations are always on. The box that switched them off is gone.
 - An address for an iPhone Shortcut that adds links from the share menu. The Shortcut itself hasn't been tried yet.

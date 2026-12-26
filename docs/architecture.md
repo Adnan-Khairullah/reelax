@@ -33,4 +33,4 @@ The database accepts only the server's secret key. Run the whole of `supabase/sc
 - **Two separate Claude runs.** The one that sees a stranger's text can't run commands. The one that runs commands never sees that text.
 - **A step that was cut off is marked as failed, not repeated.** Half of it may already have been done.
 - **Only one helper may run.** A new request for a job means the last one ended, so two helpers would cut each other off. Port 47613 on the PC is held as the lock.
-- **Animations play even when Windows has them off.** The owner asked for that, and the Animations box stops them.
+- **Animations play even when Windows has them off.** The owner asked for that, and didn't want an on/off box.

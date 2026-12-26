@@ -87,7 +87,7 @@ function reelState({ status, steps }) {
 
 function centre(cell, smooth) {
   film.scrollTo({ left: cell.offsetLeft - (film.clientWidth - cell.offsetWidth) / 2,
-    behavior: smooth && root.classList.contains('animate') ? 'smooth' : 'instant' });
+    behavior: smooth ? 'smooth' : 'instant' });
 }
 
 function drawFilm() {
@@ -244,11 +244,11 @@ document.addEventListener('visibilitychange', refreshQuietly);
 
 // ─── Motion ──────────────────────────────────────────────────────────────────
 
+// Plays even when Windows has animations off: the owner's choice.
 // Dust drifting through the light
 const canvas = $('#dust'), pen = canvas.getContext('2d');
 const dust = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), size: 1 + Math.random() * 2.4, speed: .4 + Math.random(), turn: Math.random() * 6 }));
 function drift(time) {
-  if (!root.classList.contains('animate')) return pen.clearRect(0, 0, canvas.width, canvas.height);
   requestAnimationFrame(drift);
   if (!root.classList.contains('lit') || !canvas.clientWidth) return;
   if (canvas.width !== canvas.clientWidth) { canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; }
@@ -264,15 +264,6 @@ function drift(time) {
     pen.fill();
   }
 }
-// On unless switched off here, even when Windows has animations off: the owner's choice
-const motion = $('#motion');
-motion.checked = localStorage.getItem('motion') !== 'off';
-function applyMotion() {
-  root.classList.toggle('animate', motion.checked);
-  localStorage.setItem('motion', motion.checked ? 'on' : 'off');
-  if (motion.checked) requestAnimationFrame(drift);
-}
-motion.addEventListener('change', applyMotion);
-applyMotion();
+requestAnimationFrame(drift);
 
 refresh().catch(err => { if ($('#login').hidden) { showLogin(); $('#login .message').textContent = err.message; } });
