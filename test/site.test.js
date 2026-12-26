@@ -48,7 +48,7 @@ after(async () => {
 
 test('nothing works without signing in, and each key opens only its own door', async () => {
   const doors = [['GET', '/api/state'], ['POST', '/api/links'], ['POST', '/api/steps/1/approval'], ['POST', '/api/reels/1/retry'],
-    ['DELETE', '/api/reels/1'], ['POST', '/api/helper/next'], ['POST', '/api/helper/steps/1'], ['POST', '/api/share']];
+    ['DELETE', '/api/reels/1'], ['POST', '/api/helper/next'], ['POST', '/api/helper/off'], ['POST', '/api/helper/steps/1'], ['POST', '/api/share']];
   const [expires] = cookie.split('=')[1].split('.');
   for (const [method, path] of doors) {
     const body = method === 'GET' ? undefined : {};
@@ -151,6 +151,18 @@ test('a PC switched off in the middle of a job shows as off', async () => {
   await supabase.db.query("update public.helper set last_seen = now() - interval '1 hour'");
   assert.equal((await request('GET', '/api/state')).body.helper_on, false);
   assert.equal((await request('DELETE', `/api/reels/${job.id}`)).status, 200);
+});
+
+test('turning the helper off shows at once, even in the middle of a job', async () => {
+  const on = async () => (await request('GET', '/api/state')).body.helper_on;
+  await request('POST', '/api/links', { text: link('TURNEDOFF1') });
+  const { job } = (await asHelper('/next')).body;
+  assert.equal(await on(), true);
+  assert.equal((await asHelper('/off')).status, 200);
+  assert.equal(await on(), false);
+  assert.equal((await asHelper('/next')).body.job.id, job.id, 'the reel is read again');
+  assert.equal(await on(), true);
+  await asHelper(`/reels/${job.id}`, { error: 'x' });
 });
 
 test('an old reel that still needs a choice is never hidden', async () => {

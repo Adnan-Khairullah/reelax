@@ -145,6 +145,12 @@ begin
 end;
 $$;
 
+-- The helper was turned off on purpose, so the website needn't wait for it to go quiet
+create or replace function public.helper_off()
+returns void language sql set search_path = '' as $$
+  update public.helper set last_seen = '-infinity' where id;
+$$;
+
 create or replace function public.finish_reel(p_id bigint, p_plan jsonb)
 returns void language plpgsql set search_path = '' as $$
 begin

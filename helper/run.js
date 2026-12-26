@@ -34,11 +34,8 @@ function holdLock(port) {
   });
 }
 
-// Returns a function that asks for one job and sees it through
-function createHelper({ site, key, planReel, doStep, wait = sleep, log = say }) {
-  let offline = false;
-
-  async function post(route, body) {
+function connect({ site, key }) {
+  return async function post(route, body) {
     const res = await fetch(`${site}/api/helper${route}`, {
       method: 'POST',
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
@@ -50,7 +47,13 @@ function createHelper({ site, key, planReel, doStep, wait = sleep, log = say }) 
       throw Object.assign(new Error(problem), { status: res.status });
     }
     return res.json();
-  }
+  };
+}
+
+// Returns a function that asks for one job and sees it through
+function createHelper({ site, key, planReel, doStep, wait = sleep, log = say }) {
+  const post = connect({ site, key });
+  let offline = false;
 
   // Returns false if the website will never accept this report
   async function report(route, body) {
@@ -115,6 +118,8 @@ function createHelper({ site, key, planReel, doStep, wait = sleep, log = say }) 
 async function main() {
   // Kept out of process.env, so the AI that carries out steps never sees the key
   const settings = readSettings(dotenv.config({ path: ENV_FILE, processEnv: {}, quiet: true }).parsed);
+  // The off shortcut stops the helper from outside, then runs this to tell the website
+  if (process.argv[2] === 'off') return connect(settings)('/off', {});
   await holdLock(LOCK_PORT);
   // Exiting this way also stops an AI that is still working
   for (const signal of ['SIGINT', 'SIGBREAK', 'SIGHUP']) process.on(signal, () => process.exit());

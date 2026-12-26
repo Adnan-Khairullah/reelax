@@ -96,6 +96,11 @@ helper.post('/next', route(async (req, res) => {
   res.json({ job: await call('next_job') });
 }));
 
+helper.post('/off', route(async (req, res) => {
+  await call('helper_off');
+  res.json({ success: true });
+}));
+
 // toWellFormed: a cut can split an emoji, and the database refuses half of one
 const clip = (value, max = 4000) => (typeof value === 'string' ? value.replaceAll('\0', '').slice(0, max).toWellFormed() : '');
 

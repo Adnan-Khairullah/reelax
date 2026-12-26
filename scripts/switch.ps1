@@ -41,8 +41,10 @@ switch ($Action) {
       if ($answer -ne 6) { break }
     }
     & taskkill.exe /T /F /PID $helper.ProcessId | Out-Null
-    if (Wait-Helper $false) { Show-Note 'Reelax is off. New links wait on the website until you turn it on.' }
-    else { Show-Note 'Reelax could not be turned off.' 16 }
+    if (-not (Wait-Helper $false)) { Show-Note 'Reelax could not be turned off.' 16; break }
+    & node (Join-Path $root 'helper\run.js') off
+    $late = if ($LASTEXITCODE) { ' The website may still say it is on for 2 minutes.' }
+    Show-Note "Reelax is off. New links wait on the website until you turn it on.$late"
   }
   'install' {
     $desktop = [Environment]::GetFolderPath('Desktop')

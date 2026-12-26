@@ -13,6 +13,7 @@ First version, named Reelax.
 - The page uses the whole width of a wide screen, lists what was done on your PC, and shows how it works while there is nothing to read.
 - The website and the README say what Reelax is good for.
 - Desktop shortcuts turn the helper on and off, also on PCs where Windows blocks scripts.
+- Turning the helper off shows on the website at once, not after 2 minutes.
 - The setup steps cover everything a fresh copy needs.
 - Sign in once per device.
 - Animations are always on. The box that switched them off is gone.
