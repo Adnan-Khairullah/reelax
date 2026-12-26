@@ -80,7 +80,7 @@ function reelState({ status, steps }) {
   if (status === 'failed') return ['failed', "Couldn't be read"];
   if (has('running')) return ['working', 'Being done'];
   if (has('approved')) return ['waiting', state.helper_on ? 'Up next' : 'Waiting for your PC'];
-  if (has('failed')) return ['failed', 'A step failed'];
+  if (has('failed')) return ['failed', 'Not finished'];
   if (steps.some(step => step.status === 'proposed' && !step.already_have)) return ['choose', 'Your choice'];
   return ['done', has('done') ? 'Done' : 'Nothing to do'];
 }
@@ -130,13 +130,38 @@ addEventListener('resize', () => {
 // ─── Plan ────────────────────────────────────────────────────────────────────
 
 function actionButton(label, className, work) {
-  const button = el('button', { type: 'button', textContent: label, className });
+  return onClick(el('button', { type: 'button', textContent: label, className }), work);
+}
+
+function onClick(button, work) {
   button.addEventListener('click', async () => {
     button.disabled = true;
-    try { await work(); await refresh(); } catch (err) { alert(err.message); button.disabled = false; }
+    try { await work(); await refresh(); } catch (err) { alert(err.message); }
+    button.disabled = false;
   });
   return button;
 }
+
+onClick($('#remove'), async () => {
+  if (!confirm('Remove this reel and its plan from the website? Anything already done on your PC stays.')) return;
+  await api('DELETE', `/api/reels/${selected}`);
+  selected = null;
+});
+
+// Not the ones your PC is working on or is about to
+const beingWorkedOn = reel => state.helper_on && reelState(reel)[0] === 'working'; // a job cut off long ago isn't
+const removable = () => state.reels.filter(reel => !beingWorkedOn(reel) && reelState(reel)[0] !== 'waiting');
+
+onClick($('#remove-all'), async () => {
+  if (!confirm(`Remove all reels and their plans from the website, also the ones you haven't decided on? This can't be undone. Reels waiting for your PC and anything already done on your PC stay.`)) return;
+  // Removing some can bring older ones into view, so go on until none are left
+  while (removable().length) {
+    const results = await Promise.allSettled(removable().map(reel => api('DELETE', `/api/reels/${reel.id}`)));
+    const failed = results.find(result => result.status === 'rejected');
+    if (failed) throw failed.reason;
+    await refresh();
+  }
+});
 
 function drawStep(step) {
   const approve = (label, approved, className = '') => actionButton(label, className,
@@ -146,7 +171,7 @@ function drawStep(step) {
     approved: ['waiting', state.helper_on ? 'Approved, up next' : 'Approved, waiting for your PC', approve('Cancel', false, 'quiet')],
     running: ['working', 'Your PC is doing this now'],
     done: ['done', 'Done'],
-    failed: ['failed', "Didn't work", approve('Approve again', true)],
+    failed: ['failed', 'Not finished', approve('Approve again', true)],
   }[step.status];
 
   const node = el('section', { className: 'step' },
@@ -166,6 +191,9 @@ function drawStep(step) {
 
 function drawPlan() {
   const reel = state.reels.find(item => item.id === selected);
+  $('#tidy').hidden = !reel;
+  $('#remove').hidden = !reel || beingWorkedOn(reel);
+  $('#remove-all').hidden = !removable().length;
   const now = JSON.stringify([reel, state.helper_on]);
   if (now === shown) return;
   const before = shown && JSON.parse(shown)[0];
@@ -197,12 +225,7 @@ function drawPlan() {
         el('ul', {}, ...reel.warnings.map(text => el('li', { textContent: text })))),
       reel.spoken && el('details', { open }, el('summary', { textContent: 'What was said in the reel' }), el('p', { textContent: reel.spoken })));
   }
-  parts.push(el('div', { className: 'controls end' }, link,
-    reelState(reel)[0] !== 'working' && actionButton('Remove this reel', 'quiet', async () => {
-      if (!confirm('Remove this reel and its plan from the website? Anything already done on your PC stays.')) return;
-      await api('DELETE', `/api/reels/${reel.id}`);
-      selected = null;
-    })));
+  parts.push(el('div', { className: 'controls end' }, link));
   plan.replaceChildren(...parts.filter(Boolean));
 
   if (!sameReel || before.status !== reel.status) {

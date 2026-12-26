@@ -64,6 +64,8 @@ textarea { flex: 1; min-width: 0; max-height: 11rem; resize: none; field-sizing:
 textarea::placeholder { color: #a5738f; }
 .row button { flex: none; min-height: 48px; }
 
+#tidy { justify-content: flex-end; max-width: 62rem; margin: 0 auto .5rem; padding: 0 1.25rem; }
+
 /* The film slides; the gate and its light stay where they are */
 .projector { position: relative; }
 #film {

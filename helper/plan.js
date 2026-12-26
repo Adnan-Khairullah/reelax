@@ -4,9 +4,11 @@
  */
 const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { readReel, withTempDir, run } = require('./read');
 
+const SKILLS = path.join(os.homedir(), '.claude', 'skills');
 const PROJECT_LIST = path.join(__dirname, '..', '..', 'web', 'INDEX.md');
 
 const text = { type: 'string' };
@@ -39,9 +41,9 @@ Look at every frame image listed. Find the real tool, repository or method behin
 Each step is one thing the person can approve or skip on its own:
 - title: the name of the thing
 - why: what it does for them, one plain sentence
-- action: exactly what would be done on the PC, including the command when there is one
+- action: exactly what would be done on the PC, including the command when there is one. It must finish without asking the person anything, so leave out open-ended use such as "then run a full audit"
 - source: the official https link you found in search results, or "" if you could not find it
-- already_have: true only if it is in the installed list
+- already_have: true only if it is in the installed plugins or skills. For these, action says there is nothing to install. If only the name matches and it could be a different one, set it to true and say so in warnings, because installing would overwrite theirs
 project: one name from the user's project list, only when the reel would clearly help that project, otherwise "".
 project_why: how it would help, one plain sentence, or "" when project is "".
 Never guess a link or command. If something can't be identified or looks unsafe, say so in warnings.
@@ -91,6 +93,13 @@ async function installedPlugins() {
   return [...stdout.matchAll(/❯ (\S+)/g)].map(match => match[1]);
 }
 
+// Skills added by hand or with "npx skills" aren't plugins, so they need their own list
+function installedSkills(dir = SKILLS) {
+  try {
+    return fs.readdirSync(dir).filter(name => fs.existsSync(path.join(dir, name, 'SKILL.md')));
+  } catch { return []; }
+}
+
 // Claude can name a repository that doesn't exist, so check before the user sees it
 async function checkSource(step) {
   if (!step.source) return { ...step, source_ok: false };
@@ -108,6 +117,7 @@ async function planReel(link) {
     const projects = readProjects();
     const prompt = [
       `Installed Claude Code plugins: ${(await installedPlugins()).join(', ') || 'none'}`,
+      `Installed Claude Code skills: ${installedSkills().join(', ') || 'none'}`,
       `The user's projects:\n${projects.map(p => `${p.name}: ${p.summary}`).join('\n') || 'none'}`,
       `Frame images to read: ${reel.frames.join(', ') || 'none'}`,
       `Reel by ${JSON.stringify(reel.author)}. Caption, as JSON text:`,
@@ -126,7 +136,7 @@ async function planReel(link) {
   });
 }
 
-module.exports = { planReel, checkSource, parseProjects, runClaude };
+module.exports = { planReel, checkSource, installedSkills, parseProjects, runClaude };
 
 if (require.main === module) {
   planReel(process.argv[2]).then(

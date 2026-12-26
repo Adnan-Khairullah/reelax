@@ -107,3 +107,16 @@ test('reads only the projects from the map', () => {
   assert.deepEqual(parseProjects(map), [{ name: 'cash-flow', summary: 'Bills: checked' }, { name: 'ipd', summary: 'Fraud' }]);
   assert.deepEqual(parseProjects('nothing here'), []);
 });
+
+test('lists installed skills, and nothing when there are none', () => {
+  const { installedSkills } = require('../helper/plan');
+  const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skills-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'security-audit'));
+    fs.writeFileSync(path.join(dir, 'security-audit', 'SKILL.md'), '');
+    fs.mkdirSync(path.join(dir, 'not-a-skill'));
+    assert.deepEqual(installedSkills(dir), ['security-audit']);
+    assert.deepEqual(installedSkills(path.join(dir, 'missing')), []);
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});
