@@ -49,7 +49,8 @@ switch ($Action) {
     foreach ($name in 'On', 'Off') {
       $link = $shell.CreateShortcut((Join-Path $desktop "Reelax $name.lnk"))
       $link.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-      $link.Arguments = "-NoProfile -WindowStyle Hidden -File `"$PSCommandPath`" $($name.ToLower())"
+      # Windows blocks script files by default, so this one is allowed by name
+      $link.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" $($name.ToLower())"
       $link.WorkingDirectory = $root
       $link.IconLocation = Join-Path $PSScriptRoot "icons\$($name.ToLower()).ico"
       $link.WindowStyle = 7 # minimised, so no window flashes up

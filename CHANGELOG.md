@@ -12,7 +12,8 @@ First version, named Reelax.
 - Remove one reel or all of them with the buttons above the film.
 - The page uses the whole width of a wide screen, lists what was done on your PC, and shows how it works while there is nothing to read.
 - The website and the README say what Reelax is good for.
-- Desktop shortcuts turn the helper on and off.
+- Desktop shortcuts turn the helper on and off, also on PCs where Windows blocks scripts.
+- The setup steps cover everything a fresh copy needs.
 - Sign in once per device.
 - Animations are always on. The box that switched them off is gone.
 - An address for an iPhone Shortcut that adds links from the share menu. The Shortcut itself hasn't been tried yet.

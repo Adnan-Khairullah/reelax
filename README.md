@@ -23,7 +23,11 @@ It has two parts:
 
 ## Try it without any accounts
 
+You need [Node](https://nodejs.org) and [Git](https://git-scm.com).
+
 ```powershell
+git clone https://github.com/Adnan-Khairullah/reelax.git
+cd reelax
 npm install
 npm run demo
 ```
@@ -32,13 +36,17 @@ Open http://127.0.0.1:3190 and sign in with `demo-pass-1`. The reels are samples
 
 ## Setup
 
-You need Node, Chrome or Edge, ffmpeg 8 or newer, and the command-line AI agent that `helper/plan.js` starts, signed in.
+You need Windows, free [Supabase](https://supabase.com) and [Vercel](https://vercel.com) accounts, Node, Chrome or Edge, ffmpeg 8 or newer (`winget install -e --id Gyan.FFmpeg`), and the command-line AI agent that `helper/plan.js` starts, signed in.
 
-1. `npm install`
-2. Download the speech file (488 MB) from https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin into `models/`. Without it, plans use only the caption and the pictures.
+1. Fork this repo on GitHub, so Vercel can use your copy. Clone your fork, open its folder in PowerShell and run `npm install`.
+2. Download the speech file (488 MB). Without it, plans use only the caption and the pictures.
+
+   ```powershell
+   curl.exe -L --fail --create-dirs -o models/ggml-small.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin
+   ```
 3. `npm run setup` asks you to choose a password. It makes `.env` for this PC and `vercel.env` for the website.
 4. In Supabase, run `supabase/schema.sql` in the SQL editor. Copy the project URL and the **secret** key into `vercel.env`.
-5. In Vercel, import the project, paste everything from `vercel.env` into Environment Variables, and deploy.
+5. In Vercel, import your fork, paste everything from `vercel.env` into Environment Variables, and deploy.
 6. Put the website's address after `SITE_URL=` in `.env`.
 7. Copy `SHARE_KEY` for the iPhone Shortcut below, then delete `vercel.env`.
 8. `npm run shortcuts` puts **Reelax On** and **Reelax Off** on your desktop.
