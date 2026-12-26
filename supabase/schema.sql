@@ -1,4 +1,4 @@
--- Reel thingy database. Safe to run more than once.
+-- Greenlight database. Safe to run more than once.
 -- The server calls only the functions below; nothing is open to the public key.
 begin;
 

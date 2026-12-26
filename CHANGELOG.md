@@ -2,7 +2,7 @@
 
 ## 2026-12-26
 
-First version.
+First version, named Greenlight.
 
 - Paste one or many Instagram reel links on the website. They wait there while the PC is off.
 - The helper on the PC reads the caption, pictures and speech of each reel and makes a plan with links.
