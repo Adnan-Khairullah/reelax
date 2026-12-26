@@ -1,0 +1,7 @@
+node_modules/
+models/
+work/
+.vercel/
+.env
+.env.*
+vercel.env

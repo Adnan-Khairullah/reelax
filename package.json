@@ -1,0 +1,24 @@
+{
+  "name": "reel-thingy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Paste a reel link, get a plan, approve it, and Claude does it on your PC",
+  "scripts": {
+    "read": "node helper/read.js",
+    "plan": "node helper/plan.js",
+    "helper": "node helper/run.js",
+    "start": "node server/index.js",
+    "demo": "node scripts/demo.js",
+    "setup": "node scripts/setup.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^17.4.2",
+    "express": "^4.22.3"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4"
+  }
+}

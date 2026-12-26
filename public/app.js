@@ -1,0 +1,278 @@
+const $ = selector => document.querySelector(selector);
+const root = document.documentElement;
+const film = $('#film'), plan = $('#plan');
+let state = { reels: [], helper_on: false };
+let selected = null; // id of the reel in the gate
+let shown = '';      // what the plan was last drawn from
+let timer;
+
+// Reel text comes from strangers, so everything goes in as text, never as HTML
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter(child => child || child === 0));
+  return node;
+}
+
+async function api(method, path, body) {
+  let res;
+  try {
+    res = await fetch(path, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+  } catch {
+    throw new Error("Can't reach the website. Check your connection.");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && path !== '/api/login') showLogin();
+  if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+  return data;
+}
+
+// ─── Signing in ──────────────────────────────────────────────────────────────
+
+function showLogin() {
+  clearTimeout(timer);
+  $('#login').hidden = false;
+  $('#room').hidden = $('#logout').hidden = true;
+  $('#pc').textContent = '';
+  root.classList.remove('lit', 'working');
+}
+
+// Runs a form's work with its button off, and shows the outcome under it
+function onSubmit(form, work) {
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = form.querySelector('button'), message = form.querySelector('.message');
+    button.disabled = true;
+    message.textContent = '';
+    try { message.textContent = await work() ?? ''; } catch (err) { message.textContent = err.message; }
+    button.disabled = false;
+  });
+}
+
+onSubmit($('#login'), async () => {
+  await api('POST', '/api/login', { password: $('#password').value });
+  $('#password').value = '';
+  await refresh();
+});
+
+$('#logout').addEventListener('click', () => api('POST', '/api/logout').then(showLogin, err => alert(err.message)));
+
+// ─── Adding links ────────────────────────────────────────────────────────────
+
+onSubmit($('#add'), async () => {
+  const { added, repeated, wrong } = await api('POST', '/api/links', { text: $('#links').value });
+  $('#links').value = '';
+  if (added) selected = null; // the newest reel goes in the gate
+  await refresh();
+  return [
+    added && `${added} added.`,
+    repeated && `${repeated} already here.`,
+    wrong && `${wrong} ${wrong === 1 ? "link isn't a reel" : "links aren't reels"}.`,
+  ].filter(Boolean).join(' ');
+});
+
+// ─── Film ────────────────────────────────────────────────────────────────────
+
+// [colour state, words] for a reel, by what it needs next
+function reelState({ status, steps }) {
+  const has = wanted => steps.some(step => step.status === wanted);
+  if (status === 'waiting') return ['waiting', state.helper_on ? 'Up next' : 'Waiting for your PC'];
+  if (status === 'reading') return ['working', 'Being read'];
+  if (status === 'failed') return ['failed', "Couldn't be read"];
+  if (has('running')) return ['working', 'Being done'];
+  if (has('approved')) return ['waiting', state.helper_on ? 'Up next' : 'Waiting for your PC'];
+  if (has('failed')) return ['failed', 'A step failed'];
+  if (steps.some(step => step.status === 'proposed' && !step.already_have)) return ['choose', 'Your choice'];
+  return ['done', has('done') ? 'Done' : 'Nothing to do'];
+}
+
+function centre(cell, smooth) {
+  film.scrollTo({ left: cell.offsetLeft - (film.clientWidth - cell.offsetWidth) / 2,
+    behavior: smooth && root.classList.contains('animate') ? 'smooth' : 'instant' });
+}
+
+function drawFilm() {
+  const focused = film.contains(document.activeElement) && document.activeElement.dataset.id;
+  film.replaceChildren(...state.reels.map(reel => {
+    const [colour, words] = reelState(reel);
+    const cell = el('button', { className: 'cell', type: 'button' },
+      el('span', {}, el('b', { textContent: reel.title || reel.code }), el('small', { textContent: words })));
+    cell.dataset.id = reel.id;
+    cell.dataset.state = colour;
+    cell.addEventListener('click', () => centre(cell, true));
+    return cell;
+  }));
+  const current = film.querySelector(`[data-id="${selected}"]`);
+  if (current) centre(current);
+  if (focused) film.querySelector(`[data-id="${focused}"]`)?.focus({ preventScroll: true });
+}
+
+// Whichever frame stops in the gate is the one shown
+let settle;
+film.addEventListener('scroll', () => {
+  film.parentElement.classList.add('moving');
+  clearTimeout(settle);
+  settle = setTimeout(() => {
+    film.parentElement.classList.remove('moving');
+    const middle = film.scrollLeft + film.clientWidth / 2;
+    const distance = cell => Math.abs(cell.offsetLeft + cell.offsetWidth / 2 - middle);
+    const nearest = [...film.children].reduce((a, b) => (!a || distance(b) < distance(a) ? b : a), null);
+    if (nearest && Number(nearest.dataset.id) !== selected) {
+      selected = Number(nearest.dataset.id);
+      drawPlan();
+    }
+  }, 110);
+}, { passive: true });
+addEventListener('resize', () => {
+  const current = film.querySelector(`[data-id="${selected}"]`);
+  if (current) centre(current);
+});
+
+// ─── Plan ────────────────────────────────────────────────────────────────────
+
+function actionButton(label, className, work) {
+  const button = el('button', { type: 'button', textContent: label, className });
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    try { await work(); await refresh(); } catch (err) { alert(err.message); button.disabled = false; }
+  });
+  return button;
+}
+
+function drawStep(step) {
+  const approve = (label, approved, className = '') => actionButton(label, className,
+    () => api('POST', `/api/steps/${step.id}/approval`, { approved }));
+  const [colour, words, button] = step.already_have ? ['have', 'You already have this'] : {
+    proposed: ['choose', '', approve('Approve this step', true)],
+    approved: ['waiting', state.helper_on ? 'Approved, up next' : 'Approved, waiting for your PC', approve('Cancel', false, 'quiet')],
+    running: ['working', 'Your PC is doing this now'],
+    done: ['done', 'Done'],
+    failed: ['failed', "Didn't work", approve('Approve again', true)],
+  }[step.status];
+
+  const node = el('section', { className: 'step' },
+    el('h3', { textContent: step.title }),
+    el('p', { textContent: step.why }),
+    el('p', { className: 'action', textContent: step.action }),
+    step.source
+      ? el('p', {}, el('a', { href: step.source, textContent: step.source, target: '_blank', rel: 'noopener noreferrer' }),
+        step.source_ok === false && ' (this link did not open)')
+      : !step.already_have && el('p', { className: 'from', textContent: 'No official link was found for this.' }),
+    (words || button) && el('div', { className: 'controls' }, words && el('span', { className: 'state', textContent: words }), button),
+    step.result && el('p', { className: 'result', textContent: step.result }));
+  node.dataset.id = step.id;
+  node.dataset.state = colour;
+  return node;
+}
+
+function drawPlan() {
+  const reel = state.reels.find(item => item.id === selected);
+  const now = JSON.stringify([reel, state.helper_on]);
+  if (now === shown) return;
+  const before = shown && JSON.parse(shown)[0];
+  const sameReel = before?.id === reel?.id;
+  const open = sameReel && plan.querySelector('details')?.open;
+  shown = now;
+
+  if (!reel) {
+    plan.replaceChildren(el('h2', { textContent: 'Nothing on the film yet' }),
+      el('p', { textContent: 'Paste a reel link above. Your PC reads it and shows a plan here. Nothing happens on your PC until you approve a step.' }));
+    return;
+  }
+
+  const link = el('a', { href: `https://www.instagram.com/reel/${reel.code}/`, target: '_blank', rel: 'noopener noreferrer',
+    textContent: reel.author ? `Reel by ${reel.author}` : 'Open the reel' });
+  const parts = [el('h2', { textContent: reel.title || reelState(reel)[1] })];
+  if (reel.status === 'waiting') {
+    parts.push(el('p', { textContent: state.helper_on ? 'Your PC will read this reel in a moment.' : 'Your PC reads this reel as soon as it is on. You can close this page.' }));
+  } else if (reel.status === 'reading') {
+    parts.push(el('p', { textContent: 'Your PC is watching the reel, listening to it and looking up what it shows. This takes a minute or two.' }));
+  } else if (reel.status === 'failed') {
+    parts.push(el('p', { textContent: reel.error }), el('div', { className: 'controls' }, actionButton('Try again', '', () => api('POST', `/api/reels/${reel.id}/retry`))));
+  } else {
+    parts.push(
+      el('p', { textContent: reel.summary }),
+      reel.project && el('p', {}, el('strong', { textContent: `Could help ${reel.project}. ` }), reel.project_why),
+      ...[...reel.steps].sort((a, b) => a.already_have - b.already_have).map(drawStep),
+      reel.warnings.length && el('section', { className: 'warnings' }, el('h3', { textContent: 'Watch out' }),
+        el('ul', {}, ...reel.warnings.map(text => el('li', { textContent: text })))),
+      reel.spoken && el('details', { open }, el('summary', { textContent: 'What was said in the reel' }), el('p', { textContent: reel.spoken })));
+  }
+  parts.push(el('div', { className: 'controls end' }, link,
+    reelState(reel)[0] !== 'working' && actionButton('Remove this reel', 'quiet', async () => {
+      if (!confirm('Remove this reel and its plan from the website? Anything already done on your PC stays.')) return;
+      await api('DELETE', `/api/reels/${reel.id}`);
+      selected = null;
+    })));
+  plan.replaceChildren(...parts.filter(Boolean));
+
+  if (!sameReel || before.status !== reel.status) {
+    plan.classList.remove('fresh');
+    void plan.offsetWidth; // restarts the animation
+    plan.classList.add('fresh');
+  } else {
+    for (const step of reel.steps) {
+      if (before.steps.find(old => old.id === step.id)?.status !== step.status) plan.querySelector(`.step[data-id="${step.id}"]`).classList.add('changed');
+    }
+  }
+}
+
+// ─── Keeping up to date ──────────────────────────────────────────────────────
+
+let drawnFilm = '';
+async function refresh() {
+  clearTimeout(timer);
+  timer = setTimeout(refreshQuietly, 4000);
+  const next = await api('GET', '/api/state');
+  state = next;
+  $('#login').hidden = true;
+  $('#room').hidden = $('#logout').hidden = false;
+  if (!state.reels.some(reel => reel.id === selected)) selected = state.reels[0]?.id ?? null;
+  const working = state.reels.some(reel => reelState(reel)[0] === 'working');
+  root.classList.toggle('lit', state.helper_on);
+  root.classList.toggle('working', working);
+  const pc = !state.helper_on ? 'Your PC is off' : working ? 'Your PC is working' : 'Your PC is on';
+  if ($('#pc').textContent !== pc) $('#pc').textContent = pc;
+  const now = JSON.stringify([state, selected]);
+  if (now !== drawnFilm) { drawnFilm = now; drawFilm(); }
+  drawPlan();
+}
+function refreshQuietly() {
+  if (document.hidden) return; // starts again when the page is looked at
+  refresh().catch(() => {});   // the next try is already set
+}
+document.addEventListener('visibilitychange', refreshQuietly);
+
+// ─── Motion ──────────────────────────────────────────────────────────────────
+
+// Dust drifting through the light
+const canvas = $('#dust'), pen = canvas.getContext('2d');
+const dust = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), size: 1 + Math.random() * 2.4, speed: .4 + Math.random(), turn: Math.random() * 6 }));
+function drift(time) {
+  if (!root.classList.contains('animate')) return pen.clearRect(0, 0, canvas.width, canvas.height);
+  requestAnimationFrame(drift);
+  if (!root.classList.contains('lit') || !canvas.clientWidth) return;
+  if (canvas.width !== canvas.clientWidth) { canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; }
+  pen.clearRect(0, 0, canvas.width, canvas.height);
+  for (const mote of dust) {
+    const y = (mote.y + time * mote.speed / 60000) % 1;
+    const half = 80 + (canvas.width / 2 - 80) * y; // as wide as the beam at this height
+    const x = canvas.width / 2 + half * Math.sin(mote.x * 6 + time * mote.speed / 9000);
+    pen.globalAlpha = .35 + .3 * Math.sin(time / 900 + mote.turn);
+    pen.fillStyle = '#fff3d9';
+    pen.beginPath();
+    pen.arc(x, y * canvas.height, mote.size, 0, 7);
+    pen.fill();
+  }
+}
+// On unless switched off here, even when Windows has animations off: the owner's choice
+const motion = $('#motion');
+motion.checked = localStorage.getItem('motion') !== 'off';
+function applyMotion() {
+  root.classList.toggle('animate', motion.checked);
+  localStorage.setItem('motion', motion.checked ? 'on' : 'off');
+  if (motion.checked) requestAnimationFrame(drift);
+}
+motion.addEventListener('change', applyMotion);
+applyMotion();
+
+refresh().catch(err => { if ($('#login').hidden) { showLogin(); $('#login .message').textContent = err.message; } });

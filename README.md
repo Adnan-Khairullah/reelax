@@ -1,0 +1,71 @@
+# Reel thingy
+
+Paste an Instagram reel link on your phone or PC. Your PC reads the reel, works out what it shows, and puts a plan on the website. Claude does only the steps you approve.
+
+It has two parts:
+
+- **The website** (Vercel, with Supabase as its database) keeps the links, plans and your approvals. Links wait there while your PC is off.
+- **The helper** runs on your PC. It asks the website for work every 10 seconds, reads reels, and runs approved steps with Claude Code.
+
+## Try it without any accounts
+
+```powershell
+npm install
+npm run demo
+```
+
+Open http://127.0.0.1:3190 and sign in with `demo-pass-1`. The reels are samples and nothing is saved.
+
+## Setup
+
+You need Node, Chrome or Edge, ffmpeg 8 or newer, and Claude Code signed in.
+
+1. `npm install`
+2. Download the speech file (488 MB) from https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin into `models/`. Without it, plans use only the caption and the pictures.
+3. `npm run setup` asks you to choose a password. It makes `.env` for this PC and `vercel.env` for the website.
+4. In Supabase, run `supabase/schema.sql` in the SQL editor. Copy the project URL and the **secret** key into `vercel.env`.
+5. In Vercel, import the project, paste everything from `vercel.env` into Environment Variables, and deploy.
+6. Put the website's address after `SITE_URL=` in `.env`.
+7. Copy `SHARE_KEY` for the iPhone Shortcut below, then delete `vercel.env`.
+8. `npm run helper`
+
+## Share from Instagram on an iPhone
+
+Make this once in the Shortcuts app:
+
+1. New shortcut. In its details, turn on **Show in Share Sheet** and accept **URLs** and **Text**.
+2. Add **Get URLs from Input**, with Shortcut Input.
+3. Add **Get Contents of URL**: `https://YOUR-SITE/api/share`, method **POST**.
+   - Header `Authorization` with the value `Bearer YOUR-SHARE-KEY`
+   - Request body **JSON**, with a text field `link` set to the URLs from step 2
+4. Add **Show Notification** with the contents of the URL.
+
+In Instagram: Share, then Share to, then your shortcut. The key can add links and nothing else.
+
+## How it stays safe
+
+- A reel is a stranger's text. The Claude that reads it can look at the pictures and search the web. It can't run commands or open your files.
+- The Claude that does the work never sees the reel. It gets the title, instructions and link of the one step you approved, exactly as shown on the website.
+- It runs in auto mode, where a safety check reviews each action. It can still change your PC, so read a step before you approve it.
+- Wrong passwords are limited to 10 per address every 15 minutes.
+- If your PC stops in the middle of a step, the step is marked as failed and is never repeated by itself.
+
+You sign in once on each device and stay signed in. To sign out every device, for example after losing your phone, change `SESSION_SECRET` in Vercel and deploy again.
+
+## Limits
+
+- Private and age-limited reels can't be read, because the helper doesn't log in to Instagram.
+- Links that start with `instagram.com/share/` aren't supported.
+- If Instagram changes its page, reading can break. `findReel` in `helper/read.js` is the place to look.
+
+How the parts work together is in [docs/architecture.md](docs/architecture.md).
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run helper` | Starts the helper on this PC |
+| `npm run read -- LINK` | Shows what can be read from one reel |
+| `npm run plan -- LINK` | Makes a plan and changes nothing |
+| `npm run demo` | Runs the website on throwaway data |
+| `npm test` | Runs the tests |

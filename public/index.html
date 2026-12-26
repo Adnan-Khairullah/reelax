@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b0614">
+  <meta name="robots" content="noindex">
+  <title>Reel thingy</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Reel thingy</h1>
+    <p id="pc" role="status"></p>
+    <label><input type="checkbox" id="motion"> Animations</label>
+    <button id="logout" class="quiet" hidden>Sign out</button>
+  </header>
+
+  <form id="login" hidden>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button>Sign in</button>
+    <p class="message" role="alert"></p>
+  </form>
+
+  <main id="room" hidden>
+    <form id="add">
+      <label for="links">Paste reel links, as many as you like</label>
+      <div class="row">
+        <textarea id="links" rows="1" required placeholder="instagram.com/reel/…"></textarea>
+        <button>Add reels</button>
+      </div>
+      <p class="message" role="status"></p>
+    </form>
+
+    <section class="projector" aria-label="Your reels">
+      <div id="film"></div>
+      <div class="gate" aria-hidden="true"></div>
+      <div class="beam" aria-hidden="true"><div class="soften"><div class="cone"></div></div><canvas id="dust"></canvas></div>
+    </section>
+
+    <article id="plan" aria-live="polite"></article>
+  </main>
+  <noscript>This page needs JavaScript.</noscript>
+</body>
+</html>
