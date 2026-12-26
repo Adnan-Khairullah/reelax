@@ -212,7 +212,7 @@ function drawHow() {
   return el('ol', { className: 'how' }, ...[
     ['Paste a reel', 'Any number of links, from your phone or PC. They wait here while your PC is off.'],
     ['Your PC watches it', 'It reads the caption, looks at the pictures, listens to the words and finds the real tools behind them.'],
-    ['You choose', 'You get a plan with links. Approve the steps you want, and Claude does only those.'],
+    ['You choose', 'You get a plan with links. Approve the steps you want, and your PC does only those.'],
   ].map(([title, text]) => el('li', {}, el('h3', { textContent: title }), el('p', { textContent: text }))));
 }
 

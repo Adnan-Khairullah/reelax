@@ -114,7 +114,7 @@ helper.post('/reels/:id', route(async (req, res) => {
       warnings: plan.warnings.slice(0, 20).map(warning => clip(warning)),
       steps: plan.steps.slice(0, 20).map(step => ({
         title: clip(step.title, 200), why: clip(step.why), action: clip(step.action),
-        // Goes to the Claude that runs commands, so nothing may hide behind the link
+        // Goes to the AI that runs commands, so nothing may hide behind the link
         source: /^https:\/\/[^\s\p{C}]+$/u.test(step.source) ? clip(step.source, 500) : '',
         source_ok: typeof step.source_ok === 'boolean' ? step.source_ok : null,
         already_have: step.already_have === true,

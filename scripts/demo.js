@@ -9,14 +9,15 @@ const { randomBytes } = require('crypto');
 const step = (title, why, action, extra) => ({
   title, why, action, source: 'https://github.com/a/b', source_ok: true, already_have: false, ...extra });
 const PLANS = [
-  { author: 'petergriffin.ai', title: '5 Claude Code plugins: you already have 4',
-    summary: 'Ponytail, Unslop, Elephant Goldfish and Claude Code Setup are already installed. The only new one is Agent Reach, which lets your agent read web pages, videos and posts.',
-    spoken: "Peter, how's everyone's Claude Code ten times better than mine?\nBecause they installed these five plugins.",
-    project: 'reel-thingy', project_why: 'It could read posts that need more than a caption.',
-    warnings: ['Agent Reach is not a Claude Code plugin, even though the reel lists it as one.', 'Its Reddit and X access needs your login cookies. Skip those channels.'],
+  { author: 'petergriffin.ai', title: 'Make AI videos on your own PC with Wan 2.2',
+    summary: 'The reel shows Wan 2.2, a free video model that runs at home. ComfyUI is the practical way to use it, and it needs a suitable graphics card, so the first step checks that.',
+    spoken: 'Stop spending 129 dollars a month on AI video.\nThis one is free and runs on your own machine.',
+    project: '', project_why: '',
+    warnings: ['"Unlimited" depends on your graphics card. On 8 GB, expect short clips and slow runs.', 'The model files are about 18 GB. Check your disk first.'],
     steps: [
-      step('Agent Reach', 'It lets Claude Code read YouTube, GitHub, RSS feeds and Reddit.', 'pipx install https://github.com/Panniantong/agent-reach/archive/main.zip\nagent-reach install --env=auto --safe', { source: 'https://github.com/Panniantong/agent-reach' }),
-      step('Ponytail', 'It pushes Claude to write less code.', 'Nothing to install. You already have ponytail@ponytail.', { already_have: true, source: '' }),
+      step('ComfyUI', 'The app that runs the video model on your PC.', 'Check for an NVIDIA card with 8 GB or more, and stop if there is none.\nThen install ComfyUI from its official project.', { source: 'https://github.com/Comfy-Org/ComfyUI' }),
+      step('Wan 2.2 model', 'The free model that makes the clips.', 'Download the 5B model files, about 18 GB, into the ComfyUI models folder.', { source: 'https://github.com/Wan-Video/Wan2.2' }),
+      step('ffmpeg', 'It joins the clips into one video.', 'Nothing to install. You already have ffmpeg.', { already_have: true, source: '' }),
     ] },
   { author: 'someone', title: 'Search code faster with ripgrep', summary: 'One free tool.', spoken: '', project: '', project_why: '', warnings: [],
     steps: [step('ripgrep', 'It searches a whole project in a moment.', 'winget install -e --id BurntSushi.ripgrep.MSVC', { source: 'https://github.com/BurntSushi/ripgrep' })] },

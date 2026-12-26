@@ -113,10 +113,10 @@ function createHelper({ site, key, planReel, doStep, wait = sleep, log = say }) 
 }
 
 async function main() {
-  // Kept out of process.env, so the Claude that carries out steps never sees the key
+  // Kept out of process.env, so the AI that carries out steps never sees the key
   const settings = readSettings(dotenv.config({ path: ENV_FILE, processEnv: {}, quiet: true }).parsed);
   await holdLock(LOCK_PORT);
-  // Exiting this way also stops a Claude that is still working
+  // Exiting this way also stops an AI that is still working
   for (const signal of ['SIGINT', 'SIGBREAK', 'SIGHUP']) process.on(signal, () => process.exit());
   say(`Helper is on, waiting for jobs from ${settings.site}`);
   const turn = createHelper({ ...settings, planReel, doStep });

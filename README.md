@@ -1,25 +1,25 @@
 # Reelax
 
-**For the reels you save and never use.** Paste an Instagram reel link on your phone or PC. Your PC reads the reel, works out what it shows, and puts a plan on the website. Claude does only the steps you approve.
+**For the reels you save and never use.** Paste an Instagram reel link on your phone or PC. Your PC reads the reel, works out what it shows, and puts a plan on the website. Then it does the steps you approve, and only those.
 
-![A reel about five Claude Code plugins, turned into a plan with one step to approve](docs/reelax.jpg)
+![A reel about making AI videos, turned into a plan with steps to approve](docs/reelax.jpg)
 
 ## What it's good for
 
-- **Install the tools a reel shows.** It finds the real project behind each name, with its link, even when the reel only says "comment for the link".
-- **Skip what you already have.** It checks each tool against the Claude Code plugins and skills on your PC.
-- **Read a reel instead of watching it.** You get a short summary, everything that was said, and what to watch out for. Speech is turned into text on your own PC.
+- **Get the thing set up.** Apps, tools, AI models: it works out the steps and does them on your PC.
+- **Skip "comment for the link".** It finds the real site or project by itself.
+- **Catch the exaggeration.** It checks what the reel promises. One reel said $2 to $5 per 1,000 views; the company's own page listed about $0.75 to $2.10.
 - **Clear a whole backlog.** Paste many links at once. They wait on the website while your PC is off.
-- **Stay in charge.** Nothing is installed or changed until you approve that step. The Claude that reads a stranger's reel can't run commands, and the one that does the work never sees the reel.
+- **Stay in charge.** Nothing is installed or changed until you approve that step.
 
-It's made for one person: you host your own copy, and it works with your own Claude Code.
+It's made for one person: you host your own copy.
 
 ## How it works
 
 It has two parts:
 
 - **The website** (Vercel, with Supabase as its database) keeps the links, plans and your approvals. Links wait there while your PC is off.
-- **The helper** runs on your PC. It asks the website for work every 10 seconds, reads reels, and runs approved steps with Claude Code.
+- **The helper** runs on your PC. It asks the website for work every 10 seconds, reads reels, and runs approved steps with an AI agent.
 
 ## Try it without any accounts
 
@@ -32,7 +32,7 @@ Open http://127.0.0.1:3190 and sign in with `demo-pass-1`. The reels are samples
 
 ## Setup
 
-You need Node, Chrome or Edge, ffmpeg 8 or newer, and Claude Code signed in.
+You need Node, Chrome or Edge, ffmpeg 8 or newer, and the command-line AI agent that `helper/plan.js` starts, signed in.
 
 1. `npm install`
 2. Download the speech file (488 MB) from https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin into `models/`. Without it, plans use only the caption and the pictures.
@@ -58,8 +58,8 @@ In Instagram: Share, then Share to, then your shortcut. The key can add links an
 
 ## How it stays safe
 
-- A reel is a stranger's text. The Claude that reads it can look at the pictures and search the web. It can't run commands or open your files.
-- The Claude that does the work never sees the reel. It gets the title, instructions and link of the one step you approved, exactly as shown on the website.
+- A reel is a stranger's text. The AI that reads it can look at the pictures and search the web. It can't run commands or open your files.
+- The AI that does the work never sees the reel. It gets the title, instructions and link of the one step you approved, exactly as shown on the website.
 - It runs in auto mode, where a safety check reviews each action. It can still change your PC, so read a step before you approve it.
 - Wrong passwords are limited to 10 per address every 15 minutes.
 - If your PC stops in the middle of a step, the step is marked as failed and is never repeated by itself.
