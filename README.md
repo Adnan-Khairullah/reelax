@@ -1,6 +1,20 @@
 # Reelax
 
-Paste an Instagram reel link on your phone or PC. Your PC reads the reel, works out what it shows, and puts a plan on the website. Claude does only the steps you approve.
+**For the reels you save and never use.** Paste an Instagram reel link on your phone or PC. Your PC reads the reel, works out what it shows, and puts a plan on the website. Claude does only the steps you approve.
+
+![A reel about five Claude Code plugins, turned into a plan with one step to approve](docs/reelax.jpg)
+
+## What it's good for
+
+- **Install the tools a reel shows.** It finds the real project behind each name, with its link, even when the reel only says "comment for the link".
+- **Skip what you already have.** It checks each tool against the Claude Code plugins and skills on your PC.
+- **Read a reel instead of watching it.** You get a short summary, everything that was said, and what to watch out for. Speech is turned into text on your own PC.
+- **Clear a whole backlog.** Paste many links at once. They wait on the website while your PC is off.
+- **Stay in charge.** Nothing is installed or changed until you approve that step. The Claude that reads a stranger's reel can't run commands, and the one that does the work never sees the reel.
+
+It's made for one person: you host your own copy, and it works with your own Claude Code.
+
+## How it works
 
 It has two parts:
 
