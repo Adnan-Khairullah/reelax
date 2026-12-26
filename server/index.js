@@ -141,7 +141,7 @@ app.use((err, req, res, next) => {
 
 // Vercel imports the app; `npm start` runs it directly.
 if (require.main === module) {
-  app.listen(config.port, () => console.log(`Greenlight running at http://localhost:${config.port}`));
+  app.listen(config.port, () => console.log(`Reelax running at http://localhost:${config.port}`));
 }
 
 module.exports = app;

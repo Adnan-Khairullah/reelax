@@ -1,4 +1,4 @@
-# Greenlight
+# Reelax
 
 Paste an Instagram reel link on your phone or PC. Your PC reads the reel, works out what it shows, and puts a plan on the website. Claude does only the steps you approve.
 
