@@ -95,7 +95,7 @@ function drawFilm() {
   film.replaceChildren(...state.reels.map(reel => {
     const [colour, words] = reelState(reel);
     const cell = el('button', { className: 'cell', type: 'button' },
-      el('span', {}, el('b', { textContent: reel.title || reel.code }), el('small', { textContent: words })));
+      el('span', {}, el('b', { textContent: reel.title || (reel.code.startsWith('share_') ? 'Shared reel' : reel.code) }), el('small', { textContent: words })));
     cell.dataset.id = reel.id;
     cell.dataset.state = colour;
     cell.addEventListener('click', () => centre(cell, true));
@@ -179,7 +179,7 @@ function drawPlan() {
     return;
   }
 
-  const link = el('a', { href: `https://www.instagram.com/reel/${reel.code}/`, target: '_blank', rel: 'noopener noreferrer',
+  const link = el('a', { href: `https://www.instagram.com/${reel.code.startsWith('share_') ? reel.code.replace('share_', 'share/') : `reel/${reel.code}/`}`, target: '_blank', rel: 'noopener noreferrer',
     textContent: reel.author ? `Reel by ${reel.author}` : 'Open the reel' });
   const parts = [el('h2', { textContent: reel.title || reelState(reel)[1] })];
   if (reel.status === 'waiting') {

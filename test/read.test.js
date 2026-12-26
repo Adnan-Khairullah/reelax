@@ -13,11 +13,19 @@ test('accepts reel links in the forms Instagram shares', () => {
   ]) assert.equal(reelCode(link), 'DgxqoPSTMrN', link);
 });
 
+test('accepts share links, which the helper follows later', () => {
+  for (const link of [
+    'https://www.instagram.com/share/ENm4lvnBf', 'https://www.instagram.com/share/reel/ENm4lvnBf/?x=1', 'https://www.instagram.com/share/p/ENm4lvnBf',
+  ]) assert.equal(reelCode(link), 'share_ENm4lvnBf', link);
+  assert.equal(reelCode('https://www.instagram.com/reel/share_ENm4lvnBf/'), 'share_ENm4lvnBf', 'the form the helper passes on');
+});
+
 test('refuses anything else', () => {
   for (const link of [
     '', undefined, 'hello', 'https://www.instagram.com/petergriffin.ai/', 'javascript:alert(1)',
     'https://instagram.com.evil.test/reel/DgxqoPSTMrN/', 'https://evil.test/www.instagram.com/reel/DgxqoPSTMrN/',
-    'https://www.instagram.com/share/reel/BAabcdefgh1', 'https://www.instagram.com/reel/DgxqoPSTMrN/../../x', 'https://www.instagram.com/reel/a"b&calc/',
+    'https://www.instagram.com/share/', 'https://www.instagram.com/share/reel/', 'https://evil.test/share/ENm4lvnBf',
+    'https://www.instagram.com/reel/DgxqoPSTMrN/../../x', 'https://www.instagram.com/reel/a"b&calc/',
   ]) assert.equal(reelCode(link), null, String(link));
 });
 

@@ -81,6 +81,7 @@ test('many links at once, with repeats and wrong ones', async () => {
   const text = `look ${link('AAAAA11111')}?igsh=1, ${link('BBBBB22222')}\n${link('AAAAA11111')} https://evil.test/reel/CCCCC33333/`;
   assert.deepEqual((await request('POST', '/api/links', { text })).body, { added: 2, repeated: 0, wrong: 1 });
   assert.deepEqual((await request('POST', '/api/links', { text })).body, { added: 0, repeated: 2, wrong: 1 });
+  assert.equal((await request('POST', '/api/links', { text: 'https://www.instagram.com/share/ENm4lvnBf' })).body.added, 1, 'a share link');
   assert.equal((await request('POST', '/api/links', { text: 'no links here' })).status, 400);
   assert.equal((await request('POST', '/api/links', {})).status, 400);
   const shared = await request('POST', '/api/share', { link: link('BBBBB22222') }, { authorization: `Bearer ${SHARE_KEY}` });

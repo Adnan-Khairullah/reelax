@@ -55,7 +55,7 @@ You sign in once on each device and stay signed in. To sign out every device, fo
 ## Limits
 
 - Private and age-limited reels can't be read, because the helper doesn't log in to Instagram.
-- Links that start with `instagram.com/share/` aren't supported.
+- The same reel can show up twice if you add it once as a share link and once as a normal link.
 - If Instagram changes its page, reading can break. `findReel` in `helper/read.js` is the place to look.
 
 How the parts work together is in [docs/architecture.md](docs/architecture.md).

@@ -7,6 +7,7 @@ First version, named Reelax.
 - Paste one or many Instagram reel links on the website. They wait there while the PC is off.
 - The helper on the PC reads the caption, pictures and speech of each reel and makes a plan with links.
 - Approve single steps. Claude does only those and reports back on the website.
+- Links from Instagram's share button (`instagram.com/share/…`) work too.
 - Sign in once per device.
 - Animations are always on. The box that switched them off is gone.
 - An address for an iPhone Shortcut that adds links from the share menu. The Shortcut itself hasn't been tried yet.

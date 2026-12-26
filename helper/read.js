@@ -99,10 +99,20 @@ async function transcribe(video, dir) {
   return fs.readFileSync(path.join(dir, 'spoken.txt'), 'utf8').trim();
 }
 
+// Instagram answers a share link by forwarding to the reel
+async function openShareLink(code) {
+  const res = await fetch(`https://www.instagram.com/share/${code.slice('share_'.length)}`,
+    { redirect: 'manual', signal: AbortSignal.timeout(30_000) });
+  const found = reelCode(res.headers.get('location'));
+  if (!found || found.startsWith('share_')) throw new Error("This share link doesn't lead to a reel. Copy the link again in Instagram.");
+  return found;
+}
+
 // Files go in `dir`, which the caller deletes
 async function readReel(link, dir) {
-  const code = reelCode(link);
+  let code = reelCode(link);
   if (!code) throw new Error("That isn't an Instagram reel link.");
+  if (code.startsWith('share_')) code = await openShareLink(code);
   const { videoUrl, ...reel } = findReel(await loadPage(code, dir), code);
   Object.assign(reel, { frames: [], spoken: '' });
   if (videoUrl) {

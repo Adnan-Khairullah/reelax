@@ -1,9 +1,11 @@
-// instagram.com/share/ links carry a token instead of the code, so they don't count.
-// Returns the reel's code, or null when the text isn't an Instagram reel or post link
+// Returns the reel's code, or null when the text isn't an Instagram reel or post link.
+// A share link has a token instead, returned as "share_TOKEN": the helper finds the reel behind it.
 function reelCode(link) {
   let url;
   try { url = new URL(String(link).trim()); } catch { return null; }
   if (!/^https?:$/.test(url.protocol) || !/^(www\.|m\.)?instagram\.com$/.test(url.hostname)) return null;
+  const token = /^\/share\/(?:(?:reel|p)\/)?([\w-]{5,34})\/?$/.exec(url.pathname)?.[1];
+  if (token) return `share_${token}`;
   return /^\/(?:(?!share\/)[\w.]+\/)?(?:reels?|p|tv)\/([\w-]{5,40})\/?$/.exec(url.pathname)?.[1] ?? null;
 }
 

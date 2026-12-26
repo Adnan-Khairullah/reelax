@@ -11,7 +11,7 @@ The PC always calls the website, never the other way round, so no port on the PC
 
 ## One reel, start to finish
 
-1. `server/link.js` takes the reel's code out of the pasted link. The database stores each code once.
+1. `server/link.js` takes the reel's code out of the pasted link. The database stores each code once. An `instagram.com/share/` link has no code, so it waits as `share_TOKEN` and the helper follows it to the reel.
 2. The helper asks `/api/helper/next` and gets the oldest job. Approved steps go before unread reels.
 3. `helper/read.js` opens the reel in an invisible Chrome, finds it by its code, downloads the video, takes 12 pictures and writes down the speech with ffmpeg.
 4. `helper/plan.js` gives that to a Claude that can only look at the pictures and search the web. GitHub links in the plan are opened once to check they exist.
