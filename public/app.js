@@ -189,21 +189,49 @@ function drawStep(step) {
   return node;
 }
 
+// Everything approved and done, newest first, whichever reel it came from
+function doneSteps() {
+  return state.reels.flatMap(reel => reel.steps.filter(step => step.status === 'done').map(step => ({ ...step, reel })))
+    .sort((a, b) => b.approved_at.localeCompare(a.approved_at)).slice(0, 8);
+}
+
+function drawHistory() {
+  const done = doneSteps();
+  return done.length > 0 && el('section', { className: 'history' }, el('h3', { textContent: 'Done on your PC' }),
+    el('ul', {}, ...done.map(({ title, reel }) => {
+      const button = el('button', { type: 'button', textContent: title }, el('small', { textContent: reel.title }));
+      button.addEventListener('click', () => {
+        scrollTo({ top: 0, behavior: 'smooth' });
+        centre(film.querySelector(`[data-id="${reel.id}"]`), true);
+      });
+      return el('li', {}, button);
+    })));
+}
+
+function drawHow() {
+  return el('ol', { className: 'how' }, ...[
+    ['Paste a reel', 'Any number of links, from your phone or PC. They wait here while your PC is off.'],
+    ['Your PC watches it', 'It reads the caption, looks at the pictures, listens to the words and finds the real tools behind them.'],
+    ['You choose', 'You get a plan with links. Approve the steps you want, and Claude does only those.'],
+  ].map(([title, text]) => el('li', {}, el('h3', { textContent: title }), el('p', { textContent: text }))));
+}
+
 function drawPlan() {
   const reel = state.reels.find(item => item.id === selected);
   $('#tidy').hidden = !reel;
   $('#remove').hidden = !reel || beingWorkedOn(reel);
   $('#remove-all').hidden = !removable().length;
-  const now = JSON.stringify([reel, state.helper_on]);
+  const now = JSON.stringify([reel, state.helper_on, doneSteps().map(step => step.id)]);
   if (now === shown) return;
   const before = shown && JSON.parse(shown)[0];
   const sameReel = before?.id === reel?.id;
-  const open = sameReel && plan.querySelector('details')?.open;
+  const details = sameReel && plan.querySelector('details');
+  const open = details ? details.open : matchMedia('(min-width: 62rem)').matches;
   shown = now;
 
   if (!reel) {
     plan.replaceChildren(el('h2', { textContent: 'Nothing on the film yet' }),
-      el('p', { textContent: 'Paste a reel link above. Your PC reads it and shows a plan here. Nothing happens on your PC until you approve a step.' }));
+      el('p', { textContent: 'Paste a reel link above. Your PC reads it and shows a plan here. Nothing happens on your PC until you approve a step.' }), drawHow());
     return;
   }
 
@@ -220,11 +248,18 @@ function drawPlan() {
     parts.push(
       el('p', { textContent: reel.summary }),
       reel.project && el('p', {}, el('strong', { textContent: `Could help ${reel.project}. ` }), reel.project_why),
-      ...[...reel.steps].sort((a, b) => a.already_have - b.already_have).map(drawStep),
-      reel.warnings.length && el('section', { className: 'warnings' }, el('h3', { textContent: 'Watch out' }),
+    );
+    const owned = reel.steps.filter(step => step.already_have);
+    const aside = el('aside', {},
+      reel.warnings.length > 0 && el('section', { className: 'warnings' }, el('h3', { textContent: 'Watch out' }),
         el('ul', {}, ...reel.warnings.map(text => el('li', { textContent: text })))),
-      reel.spoken && el('details', { open }, el('summary', { textContent: 'What was said in the reel' }), el('p', { textContent: reel.spoken })));
+      reel.spoken && el('details', { open }, el('summary', { textContent: 'What was said in the reel' }), el('p', { textContent: reel.spoken })),
+      drawHistory());
+    const steps = el('div', {}, ...reel.steps.filter(step => !step.already_have).map(drawStep),
+      owned.length > 0 && el('div', { className: 'owned' }, ...owned.map(drawStep)));
+    parts.push(el('div', { className: reel.steps.length && aside.children.length ? 'columns both' : 'columns' }, steps, aside));
   }
+  if (['waiting', 'reading'].includes(reel.status)) parts.push(drawHow());
   parts.push(el('div', { className: 'controls end' }, link));
   plan.replaceChildren(...parts.filter(Boolean));
 

@@ -38,10 +38,10 @@ button {
 }
 button:active { transform: scale(.96); }
 button:disabled { opacity: .55; cursor: default; }
-@media (hover: hover) { button:not(.quiet, .cell):hover { box-shadow: 0 0 28px #ffe3b088; } }
+@media (hover: hover) { button:not(.quiet, .cell, .history button):hover { box-shadow: 0 0 28px #ffe3b088; } }
 .quiet { background: none; color: var(--soft); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; padding-inline: .4rem; }
 
-header { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.2rem; max-width: 62rem; margin: auto; padding: 1rem 1.25rem .5rem; color: var(--soft); }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.2rem; max-width: 102rem; margin: auto; padding: 1rem 1.25rem .5rem; color: var(--soft); }
 h1 { font-size: 1.7rem; color: var(--text); }
 #logout { margin-left: auto; }
 #pc:not(:empty)::before {
@@ -57,21 +57,30 @@ input[type=password], textarea {
 .message { min-height: 1.55em; color: var(--yellow); }
 
 /* Adding links */
-#add { max-width: 42rem; margin: 1rem auto .6rem; padding: 0 1.25rem; }
+#add { max-width: 54rem; margin: 1rem auto .6rem; padding: 0 1.25rem; }
 #add label { display: block; margin-bottom: .5rem; }
 .row { display: flex; gap: .6rem; align-items: end; }
 textarea { flex: 1; min-width: 0; max-height: 11rem; resize: none; field-sizing: content; }
 textarea::placeholder { color: #a5738f; }
 .row button { flex: none; min-height: 48px; }
 
-#tidy { justify-content: flex-end; max-width: 62rem; margin: 0 auto .5rem; padding: 0 1.25rem; }
+#tidy { justify-content: flex-end; max-width: 102rem; margin: 0 auto .5rem; padding: 0 1.25rem; }
 
 /* The film slides; the gate and its light stay where they are */
 .projector { position: relative; }
 #film {
   position: relative; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
-  min-height: 132px; padding-inline: calc(50% - var(--cell) / 2); background: var(--film);
+  min-height: 132px; background: var(--film);
 }
+/* Unused film on both sides, so the first and last reel can still reach the gate */
+#film::before, #film::after {
+  --holes: repeating-linear-gradient(90deg, transparent 0 6px, #5a2c48 6px 16px, transparent 16px 22px);
+  content: ""; flex: none; width: calc(50% - var(--cell) / 2);
+  background: var(--holes) 0 5px / 22px 9px repeat-x, var(--holes) 0 118px / 22px 9px repeat-x,
+    linear-gradient(90deg, transparent 3px, #1f0a18 3px 173px, transparent 173px) 0 20px / 176px 92px repeat-x;
+}
+#film::before { background-position-x: 100%; }
+#film:empty::before { width: calc(50% + var(--cell) / 2); } /* a blank frame in the gate */
 #film::-webkit-scrollbar { display: none; }
 .cell {
   --dye: #8f6179;
@@ -101,7 +110,7 @@ textarea::placeholder { color: #a5738f; }
 }
 .lit .gate { border-color: var(--lamp); box-shadow: 0 0 34px #ffe3b077, inset 0 0 22px #ffe3b044; }
 
-.beam { position: absolute; z-index: -1; top: 132px; left: 50%; width: min(62rem, 100vw); height: 34rem; translate: -50%; opacity: .12; transition: opacity .5s; }
+.beam { position: absolute; z-index: -1; top: 132px; left: 50%; width: min(112rem, 100vw); height: 38rem; translate: -50%; opacity: .12; transition: opacity .5s; }
 .lit .beam { opacity: 1; }
 .lit .moving .beam { opacity: .35; transition-duration: .12s; }
 .soften, .cone, #dust { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -113,24 +122,42 @@ textarea::placeholder { color: #a5738f; }
 }
 
 /* What the light falls on */
-#plan { max-width: 46rem; margin: 0 auto; padding: 3rem 1.25rem 0; }
+#plan { max-width: 102rem; margin: 0 auto; padding: 3rem 1.25rem 0; }
 #plan h2 { font-size: clamp(2.1rem, 7vw, 3.4rem); text-shadow: 0 0 38px #ffe3b066; }
 #plan > h2, #plan > p { text-align: center; }
 #plan > p { max-width: 58ch; margin: .9rem auto 0; text-wrap: pretty; }
 .from { color: var(--soft); }
-.warnings { margin-top: 1.6rem; padding: 0 0 0 1rem; border-left: 4px solid var(--yellow); }
+.columns { display: grid; gap: 2rem; margin-top: 1.8rem; }
+.columns > div { display: grid; gap: 1.1rem; min-width: 0; }
+.columns aside { display: grid; gap: 2rem; min-width: 0; }
+.owned { display: flex; flex-wrap: wrap; gap: 1.1rem; }
+.owned .step { flex: 1 1 17rem; }
+@media (min-width: 62rem) {
+  .columns.both { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 2.6rem; align-items: start; }
+}
+.history ul { margin-top: .5rem; padding: 0; list-style: none; }
+.history button { width: 100%; padding: .55rem 0; background: none; color: var(--text); text-align: left; font-weight: 600; border-radius: 0; border-bottom: 1px solid #5a2c48; }
+.history small { display: block; color: var(--soft); font-weight: 400; }
+.how { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.1rem 2.2rem; max-width: 88rem; margin: 3.2rem auto 0; padding: 0; list-style: none; counter-reset: how; }
+.how li { padding-top: 1rem; border-top: 3px solid var(--dye); counter-increment: how; }
+.how li:nth-child(1) { --dye: var(--yellow); }
+.how li:nth-child(2) { --dye: var(--magenta); }
+.how li:nth-child(3) { --dye: var(--cyan); }
+.how h3::before { content: counter(how) ". "; color: var(--dye); }
+.how p { margin-top: .35rem; }
+
+.warnings { padding: 0 0 0 1rem; border-left: 4px solid var(--yellow); }
 .warnings ul { padding-left: 1.1rem; }
 .warnings li { margin-top: .35rem; }
 #plan h3 { font-size: 1.45rem; }
 
-.step { margin-top: 1.1rem; padding: 1.15rem 1.25rem 1.25rem; border-radius: 4px 4px 14px 14px; background: #2a0c21e6; box-shadow: inset 0 3px var(--dye, var(--soft)); }
+.step { padding: 1.15rem 1.25rem 1.25rem; border-radius: 4px 4px 14px 14px; background: #2a0c21e6; box-shadow: inset 0 3px var(--dye, var(--soft)); }
 .step[data-state=have] { --dye: #b98aa3; background: none; padding-block: .8rem; }
 .step > p { margin-top: .35rem; max-width: 65ch; }
 .step .action { max-width: none; margin-block: .9rem; padding: .8rem .95rem; border-radius: 4px; background: var(--film); white-space: pre-wrap; overflow-wrap: anywhere; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; margin-top: 1rem; }
 .state { color: var(--dye); font-weight: 650; }
 .step .result { white-space: pre-wrap; overflow-wrap: anywhere; }
-details { margin-top: 1.8rem; }
 summary { min-height: 44px; align-content: center; cursor: pointer; color: var(--soft); }
 details p { white-space: pre-wrap; max-width: 65ch; }
 .end { justify-content: center; margin-top: 1.8rem; }
