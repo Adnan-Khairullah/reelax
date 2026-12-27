@@ -10,7 +10,7 @@
 - Plans and steps check what your PC already has, also under other names, before installing anything.
 - Plans and results are cut to the gist, and long instructions fold up.
 - Plans only show steps worth doing. What you already have or don't need is left out.
-- Turning Reelax off checks new skills for overlaps and tells you which ones repeat others.
+- Turning Reelax off removes new skills that repeat ones you had. They go to the Recycle Bin.
 
 ## 2026-12-26
 

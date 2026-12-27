@@ -147,18 +147,29 @@ test('lists installed skills, and nothing when there are none', () => {
   } finally { fs.rmSync(dir, { recursive: true }); }
 });
 
-test('checks only new skills for overlaps, and asks nothing when there are none', async () => {
+test('removes only new skills that repeat others, and asks nothing when none are new', async () => {
   const { checkOverlaps } = require('../helper/overlaps');
   const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'overlaps-'));
-  const file = path.join(dir, 'last.json'), asked = [];
-  const askAgent = async prompt => { asked.push(prompt); return { overlaps: [{ drop: 'b', keep: 'a', why: 'Same job.' }] }; };
+  const file = path.join(dir, 'last.json'), removed = [];
+  let asked = 0, overlaps = [];
+  const check = (skills, plugins = []) => checkOverlaps({ skills, plugins, file,
+    askAgent: async () => { asked++; return { overlaps }; }, removeOne: async (...args) => { removed.push(args); } });
+  const pair = (drop, keep) => ({ drop, keep, why: 'Same job.' });
   try {
-    await assert.rejects(checkOverlaps({ skills: ['a: x'], file, askAgent: async () => { throw new Error('offline'); } }));
-    await checkOverlaps({ skills: ['a: x'], file, askAgent });
-    assert.equal(await checkOverlaps({ skills: ['a: x', 'b: x'], file, askAgent }), '- b: a already covers it. Same job.');
-    assert.deepEqual(asked, ['New:\na: x\n\nOld:\nnone', 'New:\nb: x\n\nOld:\na: x']);
-    assert.equal(await checkOverlaps({ skills: ['b: x'], file, askAgent }), '');
-    assert.equal(asked.length, 2, 'nothing new, so no AI');
+    assert.equal(await check(['old: x', 'mine: x']), '');
+    assert.equal(await check(['old: changed text', 'mine: x']), '');
+    assert.equal(asked, 0, 'the first check and changed texts are not new skills');
+
+    overlaps = [pair('mine', 'new'), pair('..', 'old'), pair('new', 'missing'), pair('new', 'old'), pair('old', 'new'), pair('p@q', 'new'), pair('p@q', 'mine')];
+    assert.equal(await check(['old: x', 'mine: x', 'new: x'], ['p@q\n  tool: x']), '- new: old already covers it. Same job.\n- p@q: mine already covers it. Same job.');
+    assert.deepEqual(removed, [['new', false], ['p@q', true]]);
+
+    assert.equal(await check(['old: x', 'mine: x']), '');
+    assert.equal(asked, 1);
+    await assert.rejects(checkOverlaps({ skills: ['old: x', 'late: x'], plugins: [], file, askAgent: async () => { throw new Error('offline'); } }));
+    overlaps = [];
+    await check(['old: x', 'late: x']);
+    assert.equal(asked, 2, 'a failed check is done again');
   } finally { fs.rmSync(dir, { recursive: true }); }
 });

@@ -45,9 +45,9 @@ switch ($Action) {
     & node (Join-Path $root 'helper\run.js') off
     $late = if ($LASTEXITCODE) { ' The website may still say it is on for 2 minutes.' }
     Show-Note "Reelax is off. New links wait on the website until you turn it on.$late"
-    # Skills added since the last check may repeat others. Stays open until it is read
+    # Removes skills added since the last check that repeat others. Stays open until it is read
     $found = (& node (Join-Path $root 'helper\overlaps.js')) -join "`n"
-    if ($found) { [void]$shell.Popup("These skills overlap. Remove the ones you don't need:`n`n$found", 0, 'Reelax', 64) }
+    if ($found) { [void]$shell.Popup("Removed, because you already had these covered:`n`n$found`n`nSkills are in the Recycle Bin, plugins are only switched off.", 0, 'Reelax', 64) }
   }
   'install' {
     $desktop = [Environment]::GetFolderPath('Desktop')

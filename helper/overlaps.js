@@ -1,11 +1,12 @@
 /**
- * Runs when Reelax is turned off: says which skills added since the last check repeat others.
- * Only reports. With nothing new it asks no AI, so it costs nothing.
+ * Runs when Reelax is turned off: removes skills added since the last check that repeat others.
+ * Older ones are never touched. With nothing new it asks no AI, so it costs nothing.
  */
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { installedPlugins, installedSkills, runAgent } = require('./plan');
+const { run } = require('./read');
 
 const LAST = path.join(__dirname, '..', 'overlaps.json');
 const text = { type: 'string' };
@@ -29,21 +30,46 @@ const ask = prompt => runAgent([
   '--model', 'sonnet', '--tools', '', '--permission-prompts', 'none', '--system-prompt', RULES,
 ], { schema: SCHEMA, prompt, cwd: os.tmpdir(), minutes: 3 });
 
-async function checkOverlaps({ skills, file = LAST, askAgent = ask }) {
-  let old = [];
+const nameOf = skill => skill.split(/[:\n]/)[0];
+
+// Skills go to the Recycle Bin and plugins are switched off, so both can be brought back
+async function remove(name, isPlugin) {
+  if (isPlugin) return run('claude', ['plugin', 'disable', name], { windowsHide: true });
+  // The name goes in as a variable, never as part of the command
+  await run('powershell', ['-NoProfile', '-Command', `Add-Type -AssemblyName Microsoft.VisualBasic
+    [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($env:SKILL_DIR, 'OnlyErrorDialogs', 'SendToRecycleBin')`],
+  { windowsHide: true, env: { ...process.env, SKILL_DIR: path.join(os.homedir(), '.claude', 'skills', name) } });
+}
+
+async function checkOverlaps({ skills, plugins, file = LAST, askAgent = ask, removeOne = remove }) {
+  const all = [...skills, ...plugins];
+  const save = left => fs.writeFileSync(file, JSON.stringify(left));
+  let old;
   try { old = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* the first check */ }
-  const added = skills.filter(skill => !old.includes(skill));
-  const { overlaps } = added.length
-    ? await askAgent(`New:\n${added.join('\n')}\n\nOld:\n${skills.filter(skill => old.includes(skill)).join('\n') || 'none'}`)
-    : { overlaps: [] };
-  fs.writeFileSync(file, JSON.stringify(skills)); // only after an answer, so a failed check is done again
-  return overlaps.map(({ drop, keep, why }) => `- ${drop}: ${keep} already covers it. ${why}`).join('\n');
+  if (!old) { save(all); return ''; } // nothing counts as new yet
+  const known = new Set(old.map(nameOf));
+  const added = all.filter(skill => !known.has(nameOf(skill)));
+  if (!added.length) { save(all); return ''; }
+  const { overlaps } = await askAgent(`New:\n${added.join('\n')}\n\nOld:\n${all.filter(skill => !added.includes(skill)).join('\n') || 'none'}`);
+
+  // Whatever the AI says, only something new can go, and only while what replaces it stays
+  const gone = new Set(), lines = [];
+  for (const { drop, keep, why } of overlaps) {
+    const target = added.find(skill => nameOf(skill) === drop);
+    const covered = all.some(skill => nameOf(skill) === keep || skill.includes(`\n  ${keep}:`));
+    if (!target || !covered || drop === keep || gone.has(drop) || gone.has(keep) || !/^[\w.@-]+$/.test(drop) || /^\.+$/.test(drop)) continue;
+    await removeOne(drop, plugins.includes(target));
+    gone.add(drop);
+    lines.push(`- ${drop}: ${keep} already covers it. ${why}`);
+  }
+  save(all.filter(skill => !gone.has(nameOf(skill)))); // only after an answer, so a failed check is done again
+  return lines.join('\n');
 }
 
 module.exports = { checkOverlaps };
 
 if (require.main === module) {
-  checkOverlaps({ skills: [...installedSkills(), ...installedPlugins()] }).then(
+  checkOverlaps({ skills: installedSkills(), plugins: installedPlugins() }).then(
     found => { if (found) console.log(found); },
     err => { console.error(err.message); process.exitCode = 1; });
 }
