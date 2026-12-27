@@ -15,7 +15,7 @@ const PLANS = [
     warnings: ['"Unlimited" depends on your graphics card. On 8 GB, expect short clips and slow runs.', 'The model files are about 18 GB. Check your disk first.'],
     steps: [
       step('ComfyUI', 'The app that runs the video model on your PC.', 'Check for an NVIDIA card with 8 GB or more, and stop if there is none.\nThen install ComfyUI from its official project.', { source: 'https://github.com/Comfy-Org/ComfyUI' }),
-      step('Wan 2.2 model', 'The free model that makes the clips.', 'Download the 5B model files, about 18 GB, into the ComfyUI models folder.', { source: 'https://github.com/Wan-Video/Wan2.2' }),
+      step('Wan 2.2 model (suggest skipping)', 'The free model that makes the clips.\nWhy skip it: On 8 GB each clip takes many minutes. It is worth it with 16 GB or more.', 'Download the 5B model files, about 18 GB, into the ComfyUI models folder.', { source: 'https://github.com/Wan-Video/Wan2.2' }),
       step('ffmpeg', 'It joins the clips into one video.', 'Nothing to install. You already have ffmpeg.', { already_have: true, source: '' }),
     ] },
   { author: 'someone', title: 'Search code faster with ripgrep', summary: 'One free tool.', spoken: '', warnings: [],

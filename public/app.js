@@ -175,8 +175,12 @@ setInterval(() => {
 }, 250);
 
 function drawStep(step) {
-  const approve = (label, approved, className = '') => actionButton(label, className,
-    () => api('POST', `/api/steps/${step.id}/approval`, { approved }));
+  const reason = step.why.split('Why skip it:')[1]?.trim();
+  const skip = reason || /suggest skipping/i.test(step.title);
+  const approve = (label, approved, className = '') => actionButton(label, className, () => {
+    if (approved && skip && !confirm(`The plan suggests skipping this step.\n\n${reason || 'You probably don\'t need it.'}\n\nDo it anyway?`)) return;
+    return api('POST', `/api/steps/${step.id}/approval`, { approved });
+  });
   const [colour, words, button] = step.already_have ? ['have', 'You already have this'] : {
     proposed: ['choose', '', approve('Approve this step', true)],
     approved: ['waiting', approvedWords(step.starts_at), approve('Stop', false)],
@@ -188,7 +192,9 @@ function drawStep(step) {
   const node = el('section', { className: 'step' },
     el('h3', { textContent: step.title }),
     el('p', { textContent: step.why }),
-    el('p', { className: 'action', textContent: step.action }),
+    step.action.length > 300
+      ? el('details', {}, el('summary', { textContent: 'Read exactly what it will do' }), el('p', { className: 'action', textContent: step.action }))
+      : el('p', { className: 'action', textContent: step.action }),
     step.source
       ? el('p', {}, el('a', { href: step.source, textContent: step.source, target: '_blank', rel: 'noopener noreferrer' }),
         step.source_ok === false && ' (this link did not open)')
@@ -237,7 +243,7 @@ function drawPlan() {
   if (now === shown) return;
   const before = shown && JSON.parse(shown)[0];
   const sameReel = before?.id === reel?.id;
-  const details = sameReel && plan.querySelector('details');
+  const details = sameReel && plan.querySelector('details.spoken');
   const open = details ? details.open : matchMedia('(min-width: 62rem)').matches;
   shown = now;
 
@@ -264,7 +270,7 @@ function drawPlan() {
     const aside = el('aside', {},
       reel.warnings.length > 0 && el('section', { className: 'warnings' }, el('h3', { textContent: 'Watch out' }),
         el('ul', {}, ...reel.warnings.map(text => el('li', { textContent: text })))),
-      reel.spoken && el('details', { open }, el('summary', { textContent: 'What was said in the reel' }), el('p', { textContent: reel.spoken })),
+      reel.spoken && el('details', { className: 'spoken', open }, el('summary', { textContent: 'What was said in the reel' }), el('p', { textContent: reel.spoken })),
       drawHistory());
     const steps = el('div', {}, ...reel.steps.filter(step => !step.already_have).map(drawStep),
       owned.length > 0 && el('div', { className: 'owned' }, ...owned.map(drawStep)));

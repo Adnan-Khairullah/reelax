@@ -3,11 +3,15 @@
 ## 2026-12-27
 
 - A step you approve waits 10 seconds before your PC can start it. The page counts down, and **Stop** takes the approval back.
-- When a plan suggests skipping a step, it explains why in a few sentences.
+- When a plan suggests skipping a step, it says why.
 - When something fails, you see what went wrong, why, what was left behind and what to do next.
 - The helper reads up to 3 reels at once, also while it does a step. Steps still go one at a time.
 - Steps use far fewer tokens, because they no longer load your plugins, skills and connectors.
 - A reel that shows techniques becomes one skill for all your projects, not changes to one of them. Plans no longer point to a single project.
+- Plans and steps check what your PC already has, also under other names, before installing anything.
+- Approving a step that the plan suggests skipping shows the reason first and asks if you're sure.
+- Plans and results are cut to the gist, and long instructions fold up.
+- Things in a reel that you don't need are named as not needed, not left out silently.
 
 ## 2026-12-26
 

@@ -140,9 +140,9 @@ test('lists installed skills, and nothing when there are none', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skills-'));
   try {
     fs.mkdirSync(path.join(dir, 'security-audit'));
-    fs.writeFileSync(path.join(dir, 'security-audit', 'SKILL.md'), '');
+    fs.writeFileSync(path.join(dir, 'security-audit', 'SKILL.md'), '---\nname: x\ndescription: >\n  Finds holes:\n  in code\nother: y\n---\n');
     fs.mkdirSync(path.join(dir, 'not-a-skill'));
-    assert.deepEqual(installedSkills(dir), ['security-audit']);
+    assert.deepEqual(installedSkills(dir), ['security-audit: Finds holes: in code']);
     assert.deepEqual(installedSkills(path.join(dir, 'missing')), []);
   } finally { fs.rmSync(dir, { recursive: true }); }
 });
