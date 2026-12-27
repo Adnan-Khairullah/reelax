@@ -5,6 +5,7 @@ let state = { reels: [], helper_on: false };
 let selected = null; // id of the reel in the gate
 let shown = '';      // what the plan was last drawn from
 let timer;
+let clockGap = 0;    // how far the website's clock is ahead of this device's
 
 // Reel text comes from strangers, so everything goes in as text, never as HTML
 function el(tag, props = {}, ...children) {
@@ -163,12 +164,22 @@ onClick($('#remove-all'), async () => {
   }
 });
 
+// How long an approved step can still be stopped before your PC may take it
+function approvedWords(startsAt) {
+  if (!state.helper_on) return 'Approved, waiting for your PC';
+  const seconds = Math.ceil((Date.parse(startsAt) - Date.now() - clockGap) / 1000);
+  return seconds > 0 ? `Starts in ${seconds} s` : 'Approved, up next';
+}
+setInterval(() => {
+  for (const node of plan.querySelectorAll('[data-starts-at]')) node.textContent = approvedWords(node.dataset.startsAt);
+}, 250);
+
 function drawStep(step) {
   const approve = (label, approved, className = '') => actionButton(label, className,
     () => api('POST', `/api/steps/${step.id}/approval`, { approved }));
   const [colour, words, button] = step.already_have ? ['have', 'You already have this'] : {
     proposed: ['choose', '', approve('Approve this step', true)],
-    approved: ['waiting', state.helper_on ? 'Approved, up next' : 'Approved, waiting for your PC', approve('Cancel', false, 'quiet')],
+    approved: ['waiting', approvedWords(step.starts_at), approve('Stop', false)],
     running: ['working', 'Your PC is doing this now'],
     done: ['done', 'Done'],
     failed: ['failed', 'Not finished', approve('Approve again', true)],
@@ -186,6 +197,7 @@ function drawStep(step) {
     step.result && el('p', { className: 'result', textContent: step.result }));
   node.dataset.id = step.id;
   node.dataset.state = colour;
+  if (step.status === 'approved') node.querySelector('.state').dataset.startsAt = step.starts_at;
   return node;
 }
 
@@ -247,7 +259,6 @@ function drawPlan() {
   } else {
     parts.push(
       el('p', { textContent: reel.summary }),
-      reel.project && el('p', {}, el('strong', { textContent: `Could help ${reel.project}. ` }), reel.project_why),
     );
     const owned = reel.steps.filter(step => step.already_have);
     const aside = el('aside', {},
@@ -280,7 +291,8 @@ let drawnFilm = '';
 async function refresh() {
   clearTimeout(timer);
   timer = setTimeout(refreshQuietly, 4000);
-  const next = await api('GET', '/api/state');
+  const { now: siteTime, ...next } = await api('GET', '/api/state');
+  clockGap = Date.parse(siteTime) - Date.now();
   state = next;
   $('#login').hidden = true;
   $('#room').hidden = $('#logout').hidden = false;

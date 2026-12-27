@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-27
+
+- A step you approve waits 10 seconds before your PC can start it. The page counts down, and **Stop** takes the approval back.
+- When a plan suggests skipping a step, it explains why in a few sentences.
+- When something fails, you see what went wrong, why, what was left behind and what to do next.
+- The helper reads up to 3 reels at once, also while it does a step. Steps still go one at a time.
+- Steps use far fewer tokens, because they no longer load your plugins, skills and connectors.
+- A reel that shows techniques becomes one skill for all your projects, not changes to one of them. Plans no longer point to a single project.
+
 ## 2026-12-26
 
 First version, named Reelax.

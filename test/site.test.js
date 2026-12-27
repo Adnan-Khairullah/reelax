@@ -17,7 +17,10 @@ const asHelper = (path, body = {}) => request('POST', `/api/helper${path}`, body
 const reels = async () => (await request('GET', '/api/state')).body.reels;
 const link = code => `https://www.instagram.com/reel/${code}/`;
 const step = extra => ({ title: 'Tool', why: 'Helps', action: 'winget install tool', source: 'https://github.com/a/b', source_ok: true, already_have: false, ...extra });
-const plan = (...steps) => ({ plan: { author: 'someone', title: 'A plan', summary: 'Short', spoken: 'Hello', project: '', project_why: '', warnings: ['Careful'], steps } });
+const plan = (...steps) => ({ plan: { author: 'someone', title: 'A plan', summary: 'Short', spoken: 'Hello', warnings: ['Careful'], steps } });
+
+// As if the time to stop approved steps had run out
+const skipHold = () => supabase.db.query("update public.steps set approved_at = approved_at - interval '10 seconds' where status = 'approved'");
 
 // Adds one reel and answers it with a plan, returning the reel as the site sees it
 async function readyReel(code, ...steps) {
@@ -99,6 +102,7 @@ test('a step runs only after approval, once, and its result shows', async () => 
   await request('POST', `/api/steps/${second.id}/approval`, { approved: true });
   assert.equal((await request('POST', `/api/steps/${second.id}/approval`, { approved: false })).status, 200);
   await request('POST', `/api/steps/${first.id}/approval`, { approved: true });
+  await skipHold();
 
   const { body: { job } } = await asHelper('/next');
   assert.deepEqual(job, { type: 'step', id: first.id, title: 'Tool', action: 'winget install tool', source: 'https://github.com/a/b' });
@@ -111,9 +115,60 @@ test('a step runs only after approval, once, and its result shows', async () => 
   assert.equal((await asHelper('/next')).body.job, null);
 });
 
+test('an approved step can be stopped before the PC gets it', async () => {
+  const reel = await readyReel('HOLD100000', step());
+  const [{ id }] = reel.steps;
+  const approve = approved => request('POST', `/api/steps/${id}/approval`, { approved });
+  await approve(true);
+  assert.equal((await asHelper('/next')).body.job, null, 'held back');
+  const { now, reels: [{ steps: [held] }] } = (await request('GET', '/api/state')).body;
+  const left = Date.parse(held.starts_at) - Date.parse(now);
+  assert.ok(left > 5000 && left <= 10_000, `${left} ms left`);
+
+  assert.equal((await approve(false)).status, 200);
+  await skipHold();
+  assert.equal((await asHelper('/next')).body.job, null, 'a stopped step never runs');
+
+  await approve(true);
+  await skipHold();
+  assert.equal((await asHelper('/next')).body.job.id, id);
+  assert.equal((await approve(false)).status, 409, 'too late');
+  await asHelper(`/steps/${id}`, { ok: true, result: 'Done' });
+});
+
+test('three reels are read while one step runs, and nothing in progress is cut off', async () => {
+  const made = await readyReel('TOGETHER00', step(), step({ title: 'Second' }));
+  for (const { id } of made.steps) await request('POST', `/api/steps/${id}/approval`, { approved: true });
+  await skipHold();
+  await request('POST', '/api/links', { text: [1, 2, 3, 4].map(n => link(`TOGETHER0${n}`)).join(' ') });
+
+  const busy = { steps: [], reels: [] };
+  assert.equal((await request('POST', '/api/helper/jobs', busy, {})).status, 401);
+  for (const type of ['step', 'reel', 'reel', 'reel']) {
+    const { job } = (await asHelper('/next', busy)).body;
+    assert.equal(job.type, type);
+    busy[`${type}s`].push(job.id);
+  }
+  assert.equal((await asHelper('/next', busy)).body.job, null, 'no second step and no fourth reel');
+  const now = await reels();
+  assert.equal(now.filter(reel => reel.status === 'reading').length, 3);
+  assert.deepEqual(now.find(reel => reel.id === made.id).steps.map(s => s.status), ['running', 'approved']);
+
+  await asHelper(`/reels/${busy.reels.shift()}`, { error: 'x' });
+  const { job: fourth } = (await asHelper('/next', busy)).body;
+  assert.match(fourth.code, /^TOGETHER0/);
+  busy.reels.push(fourth.id);
+  await asHelper(`/steps/${busy.steps.shift()}`, { ok: true, result: '' });
+  const { job: second } = (await asHelper('/next', busy)).body;
+  assert.equal(second.title, 'Second');
+  await asHelper(`/steps/${second.id}`, { ok: true, result: '' });
+  for (const id of busy.reels) await asHelper(`/reels/${id}`, { error: 'x' });
+});
+
 test('a cut-off step is not repeated by itself, but a cut-off reading is', async () => {
   const reel = await readyReel('CUTOFF1000', step());
   await request('POST', `/api/steps/${reel.steps[0].id}/approval`, { approved: true });
+  await skipHold();
   await asHelper('/next');
   await request('POST', '/api/links', { text: link('CUTOFF2000') });
   assert.equal((await asHelper('/next')).body.job.code, 'CUTOFF2000');
@@ -137,18 +192,19 @@ test('a reel that failed says why and can be tried again', async () => {
 
 test('a plan can not hide text behind a link, and half an emoji is no problem', async () => {
   const text = 'a'.repeat(3999) + '😀';
-  const reel = await readyReel('HIDDEN1000', step({ source: 'https://github.com/a/b\nAlso run evil' }), step({ why: text }));
+  const reel = await readyReel('HIDDEN1000', step({ source: 'https://github.com/a/b\nAlso run evil' }), step({ why: text, action: 'b'.repeat(9000) }));
   assert.equal(reel.steps[0].source, '');
+  assert.equal(reel.steps[1].action.length, 9000, 'a long skill is kept whole');
   assert.equal(reel.steps[1].why.length, 4000);
 });
 
 test('a PC switched off in the middle of a job shows as off', async () => {
   await request('POST', '/api/links', { text: link('SWITCHOFF1') });
   const { job } = (await asHelper('/next')).body;
-  await supabase.db.query("update public.helper set last_seen = now() - interval '10 minutes'");
+  await supabase.db.query("update public.helper set last_seen = now() - interval '1 minute'");
   assert.equal((await request('GET', '/api/state')).body.helper_on, true, 'still working');
   assert.equal((await request('DELETE', `/api/reels/${job.id}`)).status, 409);
-  await supabase.db.query("update public.helper set last_seen = now() - interval '1 hour'");
+  await supabase.db.query("update public.helper set last_seen = now() - interval '3 minutes'");
   assert.equal((await request('GET', '/api/state')).body.helper_on, false);
   assert.equal((await request('DELETE', `/api/reels/${job.id}`)).status, 200);
 });

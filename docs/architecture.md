@@ -12,7 +12,7 @@ The PC always calls the website, never the other way round, so no port on the PC
 ## One reel, start to finish
 
 1. `server/link.js` takes the reel's code out of the pasted link. The database stores each code once. An `instagram.com/share/` link has no code, so it waits as `share_TOKEN` and the helper follows it to the reel.
-2. The helper asks `/api/helper/next` and gets the oldest job. Approved steps go before unread reels.
+2. The helper asks `/api/helper/jobs` and gets the oldest job. It keeps asking while it works, so up to 3 reels are read while one step runs. Approved steps go before unread reels, but only once they are 10 seconds old, so a mistake can be stopped (`starts_at` in `schema.sql`).
 3. `helper/read.js` opens the reel in an invisible Chrome, finds it by its code, downloads the video, takes 12 pictures and writes down the speech with ffmpeg.
 4. `helper/plan.js` gives that to an AI that can only look at the pictures and search the web. GitHub links in the plan are opened once to check they exist.
 5. The website shows the plan. Approving a step makes it a job.
@@ -30,7 +30,7 @@ The database accepts only the server's secret key. Run the whole of `supabase/sc
 
 ## Choices that look odd
 
-- **Two separate AI runs.** The one that sees a stranger's text can't run commands. The one that runs commands never sees that text.
+- **Two separate AI runs.** The one that sees a stranger's text can't run commands. The one that runs commands never sees that text, only the step you approved. An approved skill stays on the PC and is used in later sessions, so read its text before approving.
 - **A step that was cut off is marked as failed, not repeated.** Half of it may already have been done.
-- **Only one helper may run.** A new request for a job means the last one ended, so two helpers would cut each other off. Port 47613 on the PC is held as the lock.
+- **Only one helper may run.** It tells the website what it is working on, and anything else in progress counts as cut off, so two helpers would cut each other off. Port 47613 on the PC is held as the lock.
 - **Animations play even when Windows has them off.** The owner asked for that, and didn't want an on/off box.

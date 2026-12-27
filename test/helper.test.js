@@ -1,7 +1,6 @@
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
-const { parseProjects } = require('../helper/plan');
 const { createHelper, holdLock, readSettings } = require('../helper/run');
 
 let server, site, calls, answers, waits, lines;
@@ -27,42 +26,49 @@ const helper = work => createHelper({
   site, key: 'k', planReel: unexpected, doStep: unexpected,
   wait: async ms => { waits.push(ms); }, log: line => lines.push(line), ...work,
 });
+const finish = async turn => (await turn()).finished; // one job, until it is reported
 const give = job => ({ body: { job } });
 const reel = give({ type: 'reel', id: 7, code: 'AAAAA11111' });
 const step = give({ type: 'step', id: 3, title: 'Tool', action: 'install it', source: '' });
 
 test('waits when there is no job', async () => {
   answers = [give(null)];
-  await helper()();
-  assert.deepEqual([calls.length, calls[0].path, calls[0].key, waits], [1, '/api/helper/next', 'Bearer k', [10_000]]);
+  await finish(helper());
+  assert.deepEqual([calls.length, calls[0].path, calls[0].key, waits], [1, '/api/helper/jobs', 'Bearer k', [5000]]);
 });
 
 test('plans a reel and sends the plan', async () => {
   answers = [reel];
-  const plan = { title: 'T', summary: 'S', steps: [], warnings: [], project: '', project_why: '' };
-  await helper({
+  const plan = { title: 'T', summary: 'S', steps: [], warnings: [] };
+  await finish(helper({
     planReel: async link => {
       assert.equal(link, 'https://www.instagram.com/reel/AAAAA11111/');
       return { reel: { author: 'someone', spoken: 'Hello', caption: 'c' }, plan };
     },
-  })();
+  }));
   assert.equal(calls[1].path, '/api/helper/reels/7');
   assert.deepEqual(calls[1].body, { plan: { ...plan, author: 'someone', spoken: 'Hello' } });
   assert.deepEqual([lines.length, waits], [1, []]);
 });
 
 test('reports why a reel failed, without technical text', async () => {
-  answers = [reel, {}, reel];
-  await helper({ planReel: async () => { throw new Error('This reel was removed or the link is wrong.'); } })();
-  await helper({ planReel: async () => { throw Object.assign(new Error('Command failed: chrome.exe --x'), { cmd: 'chrome.exe' }); } })();
+  answers = [reel, {}, reel, {}, reel, {}, reel];
+  await finish(helper({ planReel: async () => { throw new Error('This reel was removed or the link is wrong.'); } }));
+  for (const err of [
+    Object.assign(new Error('Command failed: C:\\Program Files\\chrome.exe --x'), { cmd: 'C:\\Program Files\\chrome.exe --x', killed: true }),
+    Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } }),
+    new DOMException('The operation was aborted due to timeout', 'TimeoutError'),
+  ]) await finish(helper({ planReel: async () => { throw err; } }));
   assert.deepEqual(calls[1].body, { error: 'This reel was removed or the link is wrong.' });
-  assert.match(calls[3].body.error, /^Your PC had a problem/);
+  assert.match(calls[3].body.error, /\(chrome\) took too long.*helper\.log/);
+  for (const call of [calls[5], calls[7]]) assert.match(call.body.error, /^Your PC lost the connection/);
+  for (const call of [calls[3], calls[5], calls[7]]) assert.doesNotMatch(call.body.error, /Command failed|--x|fetch|aborted/);
 });
 
-test('repeats a report until it arrives, and asks for nothing meanwhile', async () => {
+test('repeats a report until it arrives', async () => {
   answers = [step, 'drop', { status: 500 }, { status: 401 }, { status: 429 }, { status: 503 }, { status: 503 }, {}];
   let runs = 0;
-  await helper({ doStep: async job => { runs++; return { ok: true, result: job.action }; } })();
+  await finish(helper({ doStep: async job => { runs++; return { ok: true, result: job.action }; } }));
   assert.equal(runs, 1);
   assert.deepEqual(calls.slice(1).map(call => call.path), Array(7).fill('/api/helper/steps/3'));
   assert.deepEqual(calls.at(-1).body, { ok: true, result: 'install it' });
@@ -71,11 +77,37 @@ test('repeats a report until it arrives, and asks for nothing meanwhile', async 
 
 test('gives up on a refused report, but a refused plan still ends the reel', async () => {
   answers = [step, { status: 404 }, reel, { status: 413 }];
-  await helper({ doStep: async () => ({ ok: false, result: '' }) })();
+  await finish(helper({ doStep: async () => ({ ok: false, result: '' }) }));
   assert.equal(calls.length, 2);
-  await helper({ planReel: async () => ({ reel: {}, plan: { steps: [] } }) })();
+  await finish(helper({ planReel: async () => ({ reel: {}, plan: { steps: [] } }) }));
   assert.match(calls.at(-1).body.error, /didn't accept/);
   assert.deepEqual([calls.length, waits], [5, []]);
+});
+
+test('reads other reels while a step runs, and says what it is working on', async () => {
+  answers = [step, reel, give({ type: 'reel', id: 8, code: 'BBBBB22222' }), give(null)];
+  const jobs = {};
+  const hold = name => new Promise(resolve => { jobs[name] = resolve; });
+  const turn = helper({
+    doStep: () => hold('step'), planReel: link => hold(link.includes('AAAAA') ? 'a' : 'b'),
+    wait: () => new Promise(() => {}), // only a finished job can end the wait
+  });
+  const [first, second, third] = [await turn(), await turn(), await turn()];
+  const waiting = turn();
+  while (calls.length < 4) await new Promise(setImmediate);
+  assert.deepEqual(calls.map(call => call.body), [
+    { steps: [], reels: [] }, { steps: [3], reels: [] }, { steps: [3], reels: [7] }, { steps: [3], reels: [7, 8] }]);
+
+  await new Promise(resolve => setTimeout(resolve, 50));
+  jobs.a({ reel: {}, plan: { steps: [] } });
+  await second.finished;
+  await waiting;
+  const last = turn();
+  while (calls.length < 6) await new Promise(setImmediate);
+  assert.deepEqual(calls[5].body, { steps: [3], reels: [8] });
+  jobs.step({ ok: true, result: '' });
+  jobs.b({ reel: {}, plan: { steps: [] } });
+  await Promise.all([first.finished, third.finished, last]);
 });
 
 test('mentions an outage once', async () => {
@@ -100,12 +132,6 @@ test('sends the key only over https, or to this PC', () => {
     assert.throws(() => settings(url), /https/, url);
   }
   assert.throws(() => readSettings(undefined), /SITE_URL and HELPER_KEY/);
-});
-
-test('reads only the projects from the map', () => {
-  const map = '# Map\r\n\r\n- Notes: here\r\n\r\n## Projects\r\n\r\n- cash-flow: Bills: checked\r\n- ipd: Fraud\r\n\r\n## Lessons\r\n\r\n- other: no\r\n';
-  assert.deepEqual(parseProjects(map), [{ name: 'cash-flow', summary: 'Bills: checked' }, { name: 'ipd', summary: 'Fraud' }]);
-  assert.deepEqual(parseProjects('nothing here'), []);
 });
 
 test('lists installed skills, and nothing when there are none', () => {

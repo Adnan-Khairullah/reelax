@@ -1,5 +1,6 @@
 /**
- * The loop that runs on the PC: asks the website for a job, does it, reports back.
+ * The loop that runs on the PC: asks the website for jobs, does them, reports back.
+ * It reads several reels at once, but does one step at a time (next_job in schema.sql decides).
  */
 const net = require('node:net');
 const path = require('node:path');
@@ -10,7 +11,7 @@ const { doStep } = require('./do');
 
 const ENV_FILE = path.join(__dirname, '..', '.env');
 const LOCK_PORT = 47613;
-const IDLE_WAIT = 10_000;
+const IDLE_WAIT = 5000;
 const MAX_WAIT = 60_000;
 
 const say = line => console.log(`${new Date().toLocaleTimeString('en-GB')} ${line}`);
@@ -50,10 +51,25 @@ function connect({ site, key }) {
   };
 }
 
-// Returns a function that asks for one job and sees it through
+// Failed commands and connections have technical messages; the rest are written for the user
+function whyUnread(err) {
+  const next = "Nothing was changed on your PC. Try it again later. If it keeps happening, helper.log in Reelax's folder has the details.";
+  if (err.cmd) {
+    const program = /([\w-]+)\.exe/i.exec(err.cmd)?.[1] ?? err.cmd.split(' ')[0];
+    return `A program your PC uses to read reels (${program}) ${err.killed ? 'took too long and was stopped' : 'stopped with an error'}. ${next}`;
+  }
+  if (err.cause || err.name === 'TimeoutError') {
+    return `Your PC lost the connection while reading this reel, or it was too slow. Check that the PC is online. ${next}`;
+  }
+  return err.message;
+}
+
+// Returns a function that asks for one job and starts it, or waits a little when there is none
 function createHelper({ site, key, planReel, doStep, wait = sleep, log = say }) {
   const post = connect({ site, key });
+  const working = { step: new Set(), reel: new Set() };
   let offline = false;
+  let wake = () => {}; // ends the wait early when a job finishes and makes room
 
   // Returns false if the website will never accept this report
   async function report(route, body) {
@@ -79,9 +95,7 @@ function createHelper({ site, key, planReel, doStep, wait = sleep, log = say }) 
       body = { plan: { ...plan, author: reel.author, spoken: reel.spoken } };
       outcome = `plan ready, steps: ${plan.steps.length}`;
     } catch (err) {
-      // Failed commands and connections have technical messages; the rest are written for the user
-      const technical = err.cmd || err.cause;
-      body = { error: technical ? 'Your PC had a problem while reading this reel. Try it again later.' : err.message };
+      body = { error: whyUnread(err) };
       outcome = `failed: ${err.message}`;
     }
     // Without any report the website would hand out this reel again and again
@@ -100,7 +114,7 @@ function createHelper({ site, key, planReel, doStep, wait = sleep, log = say }) 
   return async function turn() {
     let job;
     try {
-      ({ job } = await post('/next', {}));
+      ({ job } = await post('/jobs', { steps: [...working.step], reels: [...working.reel] }));
       if (offline) log('Connected to the website again.');
       offline = false;
     } catch (err) {
@@ -108,10 +122,17 @@ function createHelper({ site, key, planReel, doStep, wait = sleep, log = say }) 
       offline = true;
     }
     const work = { reel: doReel, step: runStep }[job?.type];
-    if (!work) return wait(IDLE_WAIT);
+    if (!work) {
+      await Promise.race([wait(IDLE_WAIT), new Promise(resolve => { wake = resolve; })]);
+      return {};
+    }
     const started = Date.now();
-    const line = await work(job);
-    log(`${line} (${Math.round((Date.now() - started) / 1000)} s)`);
+    const mine = working[job.type];
+    mine.add(job.id);
+    const finished = work(job)
+      .then(line => log(`${line} (${Math.round((Date.now() - started) / 1000)} s)`))
+      .finally(() => { mine.delete(job.id); wake(); });
+    return { finished };
   };
 }
 

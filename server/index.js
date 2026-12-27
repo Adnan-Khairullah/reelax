@@ -92,8 +92,10 @@ app.post('/api/share', requireKey(config.shareKey), route((req, res) => addLinks
 const helper = express.Router();
 app.use('/api/helper', requireKey(config.helperKey), helper);
 
-helper.post('/next', route(async (req, res) => {
-  res.json({ job: await call('next_job') });
+// Helpers that do one job at a time ask /next. Newer ones ask /jobs, so they never mistake an older website for this one.
+helper.post(['/next', '/jobs'], route(async (req, res) => {
+  const ids = list => (Array.isArray(list) ? list.filter(Number.isSafeInteger) : []);
+  res.json({ job: await call('next_job', { p_steps: ids(req.body.steps), p_reels: ids(req.body.reels) }) });
 }));
 
 helper.post('/off', route(async (req, res) => {
@@ -115,10 +117,10 @@ helper.post('/reels/:id', route(async (req, res) => {
     p_id: readId(req),
     p_plan: {
       author: clip(plan.author, 100), title: clip(plan.title, 200), summary: clip(plan.summary),
-      spoken: clip(plan.spoken, 20_000), project: clip(plan.project, 100), project_why: clip(plan.project_why),
+      spoken: clip(plan.spoken, 20_000),
       warnings: plan.warnings.slice(0, 20).map(warning => clip(warning)),
       steps: plan.steps.slice(0, 20).map(step => ({
-        title: clip(step.title, 200), why: clip(step.why), action: clip(step.action),
+        title: clip(step.title, 200), why: clip(step.why), action: clip(step.action, 12_000),
         // Goes to the AI that runs commands, so nothing may hide behind the link
         source: /^https:\/\/[^\s\p{C}]+$/u.test(step.source) ? clip(step.source, 500) : '',
         source_ok: typeof step.source_ok === 'boolean' ? step.source_ok : null,

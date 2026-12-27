@@ -10,7 +10,7 @@
 - **Skip "comment for the link".** It finds the real site or project by itself.
 - **Catch the exaggeration.** It checks what the reel promises. One reel said $2 to $5 per 1,000 views; the company's own page listed about $0.75 to $2.10.
 - **Clear a whole backlog.** Paste many links at once. They wait on the website while your PC is off.
-- **Stay in charge.** Nothing is installed or changed until you approve that step.
+- **Stay in charge.** Nothing is installed or changed until you approve that step. Approved one by mistake? You have 10 seconds to stop it before your PC can start.
 
 It's made for one person: you host your own copy.
 
@@ -19,7 +19,7 @@ It's made for one person: you host your own copy.
 It has two parts:
 
 - **The website** (Vercel, with Supabase as its database) keeps the links, plans and your approvals. Links wait there while your PC is off.
-- **The helper** runs on your PC. It asks the website for work every 10 seconds, reads reels, and runs approved steps with an AI agent.
+- **The helper** runs on your PC. It asks the website for work every 5 seconds, reads up to 3 reels at once, and runs approved steps with an AI agent. Steps go one at a time, so two installs can't get in each other's way.
 
 ## Try it without any accounts
 

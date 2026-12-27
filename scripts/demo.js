@@ -12,14 +12,13 @@ const PLANS = [
   { author: 'petergriffin.ai', title: 'Make AI videos on your own PC with Wan 2.2',
     summary: 'The reel shows Wan 2.2, a free video model that runs at home. ComfyUI is the practical way to use it, and it needs a suitable graphics card, so the first step checks that.',
     spoken: 'Stop spending 129 dollars a month on AI video.\nThis one is free and runs on your own machine.',
-    project: '', project_why: '',
     warnings: ['"Unlimited" depends on your graphics card. On 8 GB, expect short clips and slow runs.', 'The model files are about 18 GB. Check your disk first.'],
     steps: [
       step('ComfyUI', 'The app that runs the video model on your PC.', 'Check for an NVIDIA card with 8 GB or more, and stop if there is none.\nThen install ComfyUI from its official project.', { source: 'https://github.com/Comfy-Org/ComfyUI' }),
       step('Wan 2.2 model', 'The free model that makes the clips.', 'Download the 5B model files, about 18 GB, into the ComfyUI models folder.', { source: 'https://github.com/Wan-Video/Wan2.2' }),
       step('ffmpeg', 'It joins the clips into one video.', 'Nothing to install. You already have ffmpeg.', { already_have: true, source: '' }),
     ] },
-  { author: 'someone', title: 'Search code faster with ripgrep', summary: 'One free tool.', spoken: '', project: '', project_why: '', warnings: [],
+  { author: 'someone', title: 'Search code faster with ripgrep', summary: 'One free tool.', spoken: '', warnings: [],
     steps: [step('ripgrep', 'It searches a whole project in a moment.', 'winget install -e --id BurntSushi.ripgrep.MSVC', { source: 'https://github.com/BurntSushi/ripgrep' })] },
 ];
 
@@ -41,6 +40,7 @@ async function main() {
       if (i === 1) {
         const { reels } = await supabase.call('site_state');
         await supabase.call('set_step_approval', { p_id: reels[0].steps[0].id, p_approved: true });
+        await supabase.db.query("update public.steps set approved_at = now() - interval '1 hour' where status = 'approved'");
         const { id } = await supabase.call('next_job');
         await supabase.call('finish_step', { p_id: id, p_ok: true, p_result: 'ripgrep 15 is installed. Type rg in a new terminal to use it.' });
       }

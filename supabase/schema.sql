@@ -10,8 +10,6 @@ create table if not exists public.reels (
   title text not null default '',
   summary text not null default '',
   spoken text not null default '',
-  project text not null default '',
-  project_why text not null default '',
   warnings jsonb not null default '[]',
   error text not null default '',
   created_at timestamptz not null default now()
@@ -55,22 +53,26 @@ returns integer language sql set search_path = '' as $$
   select count(*)::integer from added;
 $$;
 
--- The helper is silent while it works. No job takes 45 minutes, so after that the PC was switched off.
-create or replace function public.helper_busy()
+-- The helper asks every few seconds, also while it works
+create or replace function public.helper_on()
 returns boolean language sql stable set search_path = '' as $$
-  select exists (select 1 from public.helper where last_seen > now() - interval '45 minutes')
-    and (exists (select 1 from public.reels where status = 'reading')
-      or exists (select 1 from public.steps where status = 'running'));
+  select exists (select 1 from public.helper where last_seen > now() - interval '2 minutes');
+$$;
+
+-- An approved step waits this long before the PC may take it, so a mistake can be stopped
+create or replace function public.starts_at(p_approved_at timestamptz)
+returns timestamptz language sql stable set search_path = '' as $$
+  select p_approved_at + interval '10 seconds';
 $$;
 
 create or replace function public.site_state()
 returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object(
-    'helper_on', coalesce((select last_seen > now() - interval '2 minutes' from public.helper), false)
-      or public.helper_busy(),
+    'now', now(),
+    'helper_on', public.helper_on(),
     'reels', coalesce((
       select jsonb_agg(to_jsonb(r) || jsonb_build_object('steps', coalesce((
-        select jsonb_agg(to_jsonb(s) order by s.position) from public.steps s where s.reel_id = r.id), '[]'))
+        select jsonb_agg(to_jsonb(s) || jsonb_build_object('starts_at', public.starts_at(s.approved_at)) order by s.position) from public.steps s where s.reel_id = r.id), '[]'))
         order by r.id desc)
       from public.reels r
       -- Finished reels drop off after a while; anything that still needs the owner stays
@@ -107,7 +109,7 @@ $$;
 create or replace function public.remove_reel(p_id bigint)
 returns void language plpgsql set search_path = '' as $$
 begin
-  delete from public.reels r where r.id = p_id and not (public.helper_busy()
+  delete from public.reels r where r.id = p_id and not (public.helper_on()
     and (r.status = 'reading' or exists (select 1 from public.steps s where s.reel_id = r.id and s.status = 'running')));
   if not found then
     raise exception 'Your PC is working on this reel right now' using errcode = 'PT409';
@@ -117,27 +119,30 @@ $$;
 
 -- ─── Helper on the PC ────────────────────────────────────────────────────────
 
--- Hands out one job. There is one helper and it asks only when idle, so anything
--- still marked as in progress was cut off. A cut-off step is never repeated by
+-- Hands out one job. There is one helper and it says what it is working on, so anything
+-- else still marked as in progress was cut off. A cut-off step is never repeated by
 -- itself, because part of it may already have been done.
-create or replace function public.next_job()
+-- Reading changes nothing on the PC, so 3 reels are read at once. Steps go one at a
+-- time: two installs could block each other or overwrite the same settings.
+drop function if exists public.next_job();
+create or replace function public.next_job(p_steps bigint[] default '{}', p_reels bigint[] default '{}')
 returns jsonb language plpgsql set search_path = '' as $$
 declare
   v_job jsonb;
 begin
   insert into public.helper (id) values (true) on conflict (id) do update set last_seen = now();
-  update public.reels set status = 'waiting' where status = 'reading';
+  update public.reels set status = 'waiting' where status = 'reading' and id <> all (p_reels);
   update public.steps set status = 'failed',
     result = 'Your PC stopped before this finished. Check what was already done before you try again.'
-   where status = 'running';
+   where status = 'running' and id <> all (p_steps);
 
-  update public.steps set status = 'running' where id = (
-    select id from public.steps where status = 'approved' order by approved_at, id limit 1 for update skip locked)
+  update public.steps set status = 'running' where cardinality(p_steps) = 0 and id = (
+    select id from public.steps where status = 'approved' and public.starts_at(approved_at) <= now() order by approved_at, id limit 1 for update skip locked)
   returning jsonb_build_object('type', 'step', 'id', id, 'title', title, 'action', action, 'source', source)
   into v_job;
   if v_job is not null then return v_job; end if;
 
-  update public.reels set status = 'reading' where id = (
+  update public.reels set status = 'reading' where cardinality(p_reels) < 3 and id = (
     select id from public.reels where status = 'waiting' order by id limit 1 for update skip locked)
   returning jsonb_build_object('type', 'reel', 'id', id, 'code', code)
   into v_job;
@@ -155,8 +160,8 @@ create or replace function public.finish_reel(p_id bigint, p_plan jsonb)
 returns void language plpgsql set search_path = '' as $$
 begin
   update public.reels set status = 'ready', author = p_plan->>'author', title = p_plan->>'title',
-    summary = p_plan->>'summary', spoken = p_plan->>'spoken', project = p_plan->>'project',
-    project_why = p_plan->>'project_why', warnings = p_plan->'warnings'
+    summary = p_plan->>'summary', spoken = p_plan->>'spoken',
+    warnings = p_plan->'warnings'
    where id = p_id and status = 'reading';
   if not found then return; end if; -- a repeated report
 
@@ -219,6 +224,8 @@ grant usage, select on all sequences in schema public to service_role;
 
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on all functions in schema public to service_role;
+
+drop function if exists public.helper_busy(); -- from older versions
 
 commit;
 
