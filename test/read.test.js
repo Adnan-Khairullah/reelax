@@ -37,7 +37,23 @@ const item = (code, caption) => ({
 test('picks the asked reel, not the suggested ones around it', () => {
   const reel = findReel(page({ more: [item('OTHER12345', 'no')], deep: { media: item('WANTED1234', 'yes') } }), 'WANTED1234');
   assert.equal(reel.caption, 'yes');
-  assert.equal(reel.videoUrl, 'https://a.fbcdn.net/WANTED1234.mp4');
+  assert.deepEqual(reel.pages, [{ video: 'https://a.fbcdn.net/WANTED1234.mp4' }]);
+});
+
+const picture = name => ({ image_versions2: { candidates: [{ url: `https://a.fbcdn.net/${name}.webp` }, { url: 'https://a.fbcdn.net/small.webp' }] } });
+const post = { code: 'WANTED1234', user: { username: 'someone' }, caption: { text: 'swipe' } };
+
+test('finds every page of a post in order, also when an emptier copy comes first', () => {
+  const full = { ...post, ...picture('cover'), carousel_media: [picture('one'), { ...picture('still'), video_versions: [{ url: 'https://a.fbcdn.net/two.mp4' }] }, picture('three')] };
+  assert.deepEqual(findReel(page({ a: { ...post, carousel_media_count: 3 }, b: full }), 'WANTED1234').pages, [
+    { picture: 'https://a.fbcdn.net/one.webp' }, { video: 'https://a.fbcdn.net/two.mp4' }, { picture: 'https://a.fbcdn.net/three.webp' },
+  ]);
+  assert.deepEqual(findReel(page({ ...post, ...picture('only') }), 'WANTED1234').pages, [{ picture: 'https://a.fbcdn.net/only.webp' }]);
+});
+
+test('refuses a post with pages missing instead of planning from half of it', () => {
+  const half = { ...post, carousel_media: [picture('one')], carousel_media_count: 3 };
+  assert.throws(() => findReel(page(half), 'WANTED1234'), /only 1 of the 3 pages/);
 });
 
 test('says why a reel could not be read', () => {

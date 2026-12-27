@@ -1,6 +1,6 @@
 # Reelax
 
-**For the reels you save and never use.** Paste an Instagram reel link on your phone or PC. Your PC reads the reel, works out what it shows, and puts a plan on the website. Then it does the steps you approve, and only those.
+**For the reels and posts you save and never use.** Paste an Instagram link on your phone or PC. Your PC reads the reel, or every page of the post, works out what it shows, and puts a plan on the website. Then it does the steps you approve, and only those.
 
 ![A reel about making AI videos, turned into a plan with steps to approve](docs/reelax.jpg)
 
@@ -82,7 +82,7 @@ You sign in once on each device and stay signed in. To sign out every device, fo
 
 ## Limits
 
-- Private and age-limited reels can't be read, because the helper doesn't log in to Instagram.
+- Private and age-limited reels and posts can't be read, because the helper doesn't log in to Instagram.
 - The same reel can show up twice if you add it once as a share link and once as a normal link.
 - If Instagram changes its page, reading can break. `findReel` in `helper/read.js` is the place to look.
 
@@ -94,7 +94,7 @@ How the parts work together is in [docs/architecture.md](docs/architecture.md).
 |---|---|
 | `npm run shortcuts` | Puts the on and off shortcuts on your desktop |
 | `npm run helper` | Starts the helper in this window |
-| `npm run read -- LINK` | Shows what can be read from one reel |
+| `npm run read -- LINK` | Shows what can be read from one reel or post |
 | `npm run plan -- LINK` | Makes a plan and changes nothing |
 | `npm run demo` | Runs the website on throwaway data |
 | `npm test` | Runs the tests |

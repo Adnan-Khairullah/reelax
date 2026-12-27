@@ -32,7 +32,7 @@ function readId(req) {
 
 async function addLinks(text, res) {
   const { codes, wrong } = findCodes(text);
-  if (!codes.length) return res.status(400).json({ error: 'No Instagram reel link found' });
+  if (!codes.length) return res.status(400).json({ error: 'No Instagram reel or post link found' });
   if (codes.length > MAX_LINKS) return res.status(400).json({ error: `Send up to ${MAX_LINKS} links at a time` });
   const added = await call('add_reels', { p_codes: codes });
   res.json({ added, repeated: codes.length - added, wrong });

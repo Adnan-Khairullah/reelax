@@ -59,7 +59,7 @@ function whyUnread(err) {
     return `A program your PC uses to read reels (${program}) ${err.killed ? 'took too long and was stopped' : 'stopped with an error'}. ${next}`;
   }
   if (err.cause || err.name === 'TimeoutError') {
-    return `Your PC lost the connection while reading this reel, or it was too slow. Check that the PC is online. ${next}`;
+    return `Your PC lost the connection while reading this post, or it was too slow. Check that the PC is online. ${next}`;
   }
   return err.message;
 }
@@ -100,7 +100,7 @@ function createHelper({ site, key, planReel, doStep, wait = sleep, log = say }) 
     }
     // Without any report the website would hand out this reel again and again
     if (!await report(`/reels/${id}`, body) && body.plan) {
-      await report(`/reels/${id}`, { error: "The website didn't accept the plan for this reel." });
+      await report(`/reels/${id}`, { error: "The website didn't accept the plan for this post." });
     }
     return `Reel ${code}: ${outcome}`;
   }

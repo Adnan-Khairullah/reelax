@@ -13,7 +13,7 @@ The PC always calls the website, never the other way round, so no port on the PC
 
 1. `server/link.js` takes the reel's code out of the pasted link. The database stores each code once. An `instagram.com/share/` link has no code, so it waits as `share_TOKEN` and the helper follows it to the reel.
 2. The helper asks `/api/helper/jobs` and gets the oldest job. It keeps asking while it works, so up to 3 reels are read while one step runs. Approved steps go before unread reels, but only once they are 10 seconds old, so a mistake can be stopped (`starts_at` in `schema.sql`).
-3. `helper/read.js` opens the reel in an invisible Chrome, finds it by its code, downloads the video, takes 12 pictures and writes down the speech with ffmpeg.
+3. `helper/read.js` opens the reel in an invisible Chrome, finds it by its code, downloads the video, takes 12 pictures and writes down the speech with ffmpeg. A post goes the same way: each picture page becomes one image, and each video page gives 6 pictures and its speech. If Instagram shows fewer pages than the post has, reading fails instead of planning from half of it.
 4. `helper/plan.js` gives that to an AI that can only look at the pictures and search the web. GitHub links in the plan are opened once to check they exist.
 5. The website shows the plan. Approving a step makes it a job.
 6. `helper/do.js` gives that one step to an AI agent, working in `work/`, and the result goes back to the website.

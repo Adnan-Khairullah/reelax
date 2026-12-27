@@ -2,6 +2,7 @@
 
 ## 2026-12-27
 
+- Instagram posts work too, with one picture or many pages. Every page is read, also pages that are videos.
 - A step you approve waits 10 seconds before your PC can start it. The page counts down, and **Stop** takes the approval back.
 - When something fails, you see what went wrong, why, what was left behind and what to do next.
 - The helper reads up to 3 reels at once, also while it does a step. Steps still go one at a time.

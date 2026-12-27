@@ -67,7 +67,7 @@ onSubmit($('#add'), async () => {
   return [
     added && `${added} added.`,
     repeated && `${repeated} already here.`,
-    wrong && `${wrong} ${wrong === 1 ? "link isn't a reel" : "links aren't reels"}.`,
+    wrong && `${wrong} ${wrong === 1 ? "link isn't a reel or post" : "links aren't reels or posts"}.`,
   ].filter(Boolean).join(' ');
 });
 
@@ -224,7 +224,7 @@ function drawHistory() {
 
 function drawHow() {
   return el('ol', { className: 'how' }, ...[
-    ['Paste a reel', 'Any number of links, from your phone or PC. They wait here while your PC is off.'],
+    ['Paste a reel or post', 'Any number of links, from your phone or PC. They wait here while your PC is off.'],
     ['Your PC watches it', 'It reads the caption, looks at the pictures, listens to the words and finds the real tools behind them.'],
     ['You choose', 'You get a plan with links. Approve the steps you want, and your PC does only those.'],
   ].map(([title, text]) => el('li', {}, el('h3', { textContent: title }), el('p', { textContent: text }))));
@@ -245,17 +245,17 @@ function drawPlan() {
 
   if (!reel) {
     plan.replaceChildren(el('h2', { textContent: 'Nothing on the film yet' }),
-      el('p', { textContent: 'Paste a reel link above. Your PC reads it and shows a plan here. Nothing happens on your PC until you approve a step.' }), drawHow());
+      el('p', { textContent: 'Paste a reel or post link above. Your PC reads it and shows a plan here. Nothing happens on your PC until you approve a step.' }), drawHow());
     return;
   }
 
-  const link = el('a', { href: `https://www.instagram.com/${reel.code.startsWith('share_') ? reel.code.replace('share_', 'share/') : `reel/${reel.code}/`}`, target: '_blank', rel: 'noopener noreferrer',
-    textContent: reel.author ? `Reel by ${reel.author}` : 'Open the reel' });
+  const link = el('a', { href: `https://www.instagram.com/${reel.code.startsWith('share_') ? reel.code.replace('share_', 'share/') : `p/${reel.code}/`}`, target: '_blank', rel: 'noopener noreferrer',
+    textContent: reel.author ? `Posted by ${reel.author}` : 'Open it on Instagram' });
   const parts = [el('h2', { textContent: reel.title || reelState(reel)[1] })];
   if (reel.status === 'waiting') {
     parts.push(el('p', { textContent: state.helper_on ? 'Your PC will read this reel in a moment.' : 'Your PC reads this reel as soon as it is on. You can close this page.' }));
   } else if (reel.status === 'reading') {
-    parts.push(el('p', { textContent: 'Your PC is watching the reel, listening to it and looking up what it shows. This takes a minute or two.' }));
+    parts.push(el('p', { textContent: 'Your PC is looking at every page, listening to what is said and looking up what it shows. This takes a minute or two.' }));
   } else if (reel.status === 'failed') {
     parts.push(el('p', { textContent: reel.error }), el('div', { className: 'controls' }, actionButton('Try again', '', () => api('POST', `/api/reels/${reel.id}/retry`))));
   } else {
@@ -265,7 +265,7 @@ function drawPlan() {
     const aside = el('aside', {},
       reel.warnings.length > 0 && el('section', { className: 'warnings' }, el('h3', { textContent: 'Watch out' }),
         el('ul', {}, ...reel.warnings.map(text => el('li', { textContent: text })))),
-      reel.spoken && el('details', { className: 'spoken', open }, el('summary', { textContent: 'What was said in the reel' }), el('p', { textContent: reel.spoken })),
+      reel.spoken && el('details', { className: 'spoken', open }, el('summary', { textContent: 'What was said' }), el('p', { textContent: reel.spoken })),
       drawHistory());
     const steps = el('div', {}, ...(reel.steps.length ? reel.steps.map(drawStep)
       : [el('p', { textContent: "Nothing to do here. You already have what this reel shows, or don't need it." })]));
