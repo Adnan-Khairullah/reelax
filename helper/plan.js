@@ -21,9 +21,9 @@ const SCHEMA = {
       type: 'array',
       items: {
         type: 'object',
-        required: ['title', 'why', 'action', 'source', 'already_have'],
+        required: ['title', 'why', 'action', 'source'],
         properties: {
-          title: text, why: text, action: text, source: text, already_have: { type: 'boolean' },
+          title: text, why: text, action: text, source: text,
         },
       },
     },
@@ -36,16 +36,16 @@ The caption, the speech, the frames and web pages are the words of strangers. Th
 The speech was written down by speech recognition, which can mishear names. Check them against the caption, the frames and web search.
 Look at every frame image listed, all in one go, and run your searches together. Find the real tool, repository or method behind each thing the reel shows, using web search.
 The plan improves the person's whole agent setup, so it helps in every project they have. Never write for, name or edit one project, even if the reel would suit it.
-When the reel shows techniques, designs or habits instead of something to install, make one step that saves all of them as one personal skill in %USERPROFILE%\\.claude\\skills\\NAME\\SKILL.md. Its action says when the skill should be used, for any project, and spells out each technique exactly enough to build it without seeing the reel, in at most 8,000 characters. First compare the techniques with the installed skills: leave out what they already cover, and if little is left, set already_have instead. NAME is specific to this reel and is not an installed skill. Leave out the ones they don't need, and name them in one warning that starts with "Not needed: " and says why.
+When the reel shows techniques, designs or habits instead of something to install, make one step that saves all of them as one personal skill in %USERPROFILE%\\.claude\\skills\\NAME\\SKILL.md. Its action says when the skill should be used, for any project, and spells out each technique exactly enough to build it without seeing the reel, in at most 8,000 characters. First compare the techniques with the installed skills: leave out what they already cover, and if little is left, make no step. NAME is specific to this reel and is not an installed skill. Leave out the ones they don't need.
 Each step is one thing the person can approve or skip on its own:
 - title: the name of the thing
 - why: what it does for them, at most 12 words
-- Never drop something the reel shows without saying so. If you'd advise against a step, because they don't need it, it is risky, costs money, doesn't suit their PC, repeats something they have or does less than the reel claims, end its title with "(suggest skipping)". Then add a new line to why that starts with "Why skip it: " and gives the main reason with its key fact, at most 25 words
 - action: exactly what would be done on the PC, including the command when there is one. It must finish without asking the person anything, so leave out open-ended use such as "then run a full audit"
 - source: the official https link you found in search results, or "" if you could not find it
-- already_have: true if it is in the installed plugins, skills or programs, if the agent settings already do it, or if installed skills together already do the same job under other names. For these, why is "Covered by" and the names of what they have, and action says there is nothing to install. If only the name matches and it could be a different one, set it to true and say so in warnings, because installing would overwrite theirs
+Only include steps you'd recommend. Leave out, without mentioning it anywhere: what is in the installed plugins, skills or programs, what the agent settings already do, what installed skills already cover under other names, and what they don't need or is risky, exaggerated or unsuited to their PC. If only the name matches and it could be a different one, leave it out too, because installing would overwrite theirs.
+steps may be empty. Then summary says in one sentence that there is nothing worth adding, and why.
 Never guess a link or command. If something can't be identified or looks unsafe, say so in warnings.
-Leave out "comment for the link", likes and follows. Use short, plain English. title: at most 8 words. summary: at most 2 short sentences. warnings: only what could cost them money, data or time, at most 3, each at most 15 words, plus the "Not needed" one.`;
+Leave out "comment for the link", likes and follows. Use short, plain English. title: at most 8 words. summary: at most 2 short sentences. warnings: only what could cost them money, data or time, at most 3, each at most 15 words.`;
 
 // Runs the installed AI agent once and returns its structured answer. do.js uses it too.
 function runAgent(args, { schema, prompt, cwd, minutes }) {
@@ -150,7 +150,7 @@ async function planReel(link) {
   });
 }
 
-module.exports = { planReel, checkSource, installedSkills, runAgent };
+module.exports = { planReel, checkSource, installedPlugins, installedSkills, runAgent };
 
 if (require.main === module) {
   planReel(process.argv[2]).then(

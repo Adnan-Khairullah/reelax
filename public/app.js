@@ -82,7 +82,7 @@ function reelState({ status, steps }) {
   if (has('running')) return ['working', 'Being done'];
   if (has('approved')) return ['waiting', state.helper_on ? 'Up next' : 'Waiting for your PC'];
   if (has('failed')) return ['failed', 'Not finished'];
-  if (steps.some(step => step.status === 'proposed' && !step.already_have)) return ['choose', 'Your choice'];
+  if (steps.some(step => step.status === 'proposed')) return ['choose', 'Your choice'];
   return ['done', has('done') ? 'Done' : 'Nothing to do'];
 }
 
@@ -175,13 +175,9 @@ setInterval(() => {
 }, 250);
 
 function drawStep(step) {
-  const reason = step.why.split('Why skip it:')[1]?.trim();
-  const skip = reason || /suggest skipping/i.test(step.title);
-  const approve = (label, approved, className = '') => actionButton(label, className, () => {
-    if (approved && skip && !confirm(`The plan suggests skipping this step.\n\n${reason || 'You probably don\'t need it.'}\n\nDo it anyway?`)) return;
-    return api('POST', `/api/steps/${step.id}/approval`, { approved });
-  });
-  const [colour, words, button] = step.already_have ? ['have', 'You already have this'] : {
+  const approve = (label, approved, className = '') => actionButton(label, className,
+    () => api('POST', `/api/steps/${step.id}/approval`, { approved }));
+  const [colour, words, button] = {
     proposed: ['choose', '', approve('Approve this step', true)],
     approved: ['waiting', approvedWords(step.starts_at), approve('Stop', false)],
     running: ['working', 'Your PC is doing this now'],
@@ -198,7 +194,7 @@ function drawStep(step) {
     step.source
       ? el('p', {}, el('a', { href: step.source, textContent: step.source, target: '_blank', rel: 'noopener noreferrer' }),
         step.source_ok === false && ' (this link did not open)')
-      : !step.already_have && el('p', { className: 'from', textContent: 'No official link was found for this.' }),
+      : el('p', { className: 'from', textContent: 'No official link was found for this.' }),
     (words || button) && el('div', { className: 'controls' }, words && el('span', { className: 'state', textContent: words }), button),
     step.result && el('p', { className: 'result', textContent: step.result }));
   node.dataset.id = step.id;
@@ -266,14 +262,13 @@ function drawPlan() {
     parts.push(
       el('p', { textContent: reel.summary }),
     );
-    const owned = reel.steps.filter(step => step.already_have);
     const aside = el('aside', {},
       reel.warnings.length > 0 && el('section', { className: 'warnings' }, el('h3', { textContent: 'Watch out' }),
         el('ul', {}, ...reel.warnings.map(text => el('li', { textContent: text })))),
       reel.spoken && el('details', { className: 'spoken', open }, el('summary', { textContent: 'What was said in the reel' }), el('p', { textContent: reel.spoken })),
       drawHistory());
-    const steps = el('div', {}, ...reel.steps.filter(step => !step.already_have).map(drawStep),
-      owned.length > 0 && el('div', { className: 'owned' }, ...owned.map(drawStep)));
+    const steps = el('div', {}, ...(reel.steps.length ? reel.steps.map(drawStep)
+      : [el('p', { textContent: "Nothing to do here. You already have what this reel shows, or don't need it." })]));
     parts.push(el('div', { className: reel.steps.length && aside.children.length ? 'columns both' : 'columns' }, steps, aside));
   }
   if (['waiting', 'reading'].includes(reel.status)) parts.push(drawHow());
@@ -299,6 +294,11 @@ async function refresh() {
   timer = setTimeout(refreshQuietly, 4000);
   const { now: siteTime, ...next } = await api('GET', '/api/state');
   clockGap = Date.parse(siteTime) - Date.now();
+  // Only steps worth doing are shown. Plans made before 27 December also list the others
+  for (const reel of next.reels) {
+    reel.steps = reel.steps.filter(step => step.status !== 'proposed' || !(step.already_have || /suggest skipping/i.test(step.title)));
+    reel.warnings = reel.warnings.filter(text => !text.startsWith('Not needed'));
+  }
   state = next;
   $('#login').hidden = true;
   $('#room').hidden = $('#logout').hidden = false;

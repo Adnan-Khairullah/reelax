@@ -53,7 +53,7 @@ You need Windows, free [Supabase](https://supabase.com) and [Vercel](https://ver
 
 ## Turn it on and off
 
-Double-click **Reelax On** when you want your PC to read reels and do approved steps. It runs without a window. **Reelax Off** stops it, and asks first if it's in the middle of something. It never starts by itself with Windows.
+Double-click **Reelax On** when you want your PC to read reels and do approved steps. It runs without a window. **Reelax Off** stops it, and asks first if it's in the middle of something. Then it checks whether skills added since last time repeat ones you had, and tells you. It never removes any. It never starts by itself with Windows.
 
 If something goes wrong, `helper.log` in the project folder says what. To watch it work in a window instead, use `npm run helper`.
 

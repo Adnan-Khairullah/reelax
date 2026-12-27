@@ -6,3 +6,4 @@ work/
 .env.*
 vercel.env
 helper.log
+overlaps.json

@@ -3,15 +3,14 @@
 ## 2026-12-27
 
 - A step you approve waits 10 seconds before your PC can start it. The page counts down, and **Stop** takes the approval back.
-- When a plan suggests skipping a step, it says why.
 - When something fails, you see what went wrong, why, what was left behind and what to do next.
 - The helper reads up to 3 reels at once, also while it does a step. Steps still go one at a time.
 - Steps use far fewer tokens, because they no longer load your plugins, skills and connectors.
 - A reel that shows techniques becomes one skill for all your projects, not changes to one of them. Plans no longer point to a single project.
 - Plans and steps check what your PC already has, also under other names, before installing anything.
-- Approving a step that the plan suggests skipping shows the reason first and asks if you're sure.
 - Plans and results are cut to the gist, and long instructions fold up.
-- Things in a reel that you don't need are named as not needed, not left out silently.
+- Plans only show steps worth doing. What you already have or don't need is left out.
+- Turning Reelax off checks new skills for overlaps and tells you which ones repeat others.
 
 ## 2026-12-26
 

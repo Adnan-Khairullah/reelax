@@ -146,3 +146,19 @@ test('lists installed skills, and nothing when there are none', () => {
     assert.deepEqual(installedSkills(path.join(dir, 'missing')), []);
   } finally { fs.rmSync(dir, { recursive: true }); }
 });
+
+test('checks only new skills for overlaps, and asks nothing when there are none', async () => {
+  const { checkOverlaps } = require('../helper/overlaps');
+  const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'overlaps-'));
+  const file = path.join(dir, 'last.json'), asked = [];
+  const askAgent = async prompt => { asked.push(prompt); return { overlaps: [{ drop: 'b', keep: 'a', why: 'Same job.' }] }; };
+  try {
+    await assert.rejects(checkOverlaps({ skills: ['a: x'], file, askAgent: async () => { throw new Error('offline'); } }));
+    await checkOverlaps({ skills: ['a: x'], file, askAgent });
+    assert.equal(await checkOverlaps({ skills: ['a: x', 'b: x'], file, askAgent }), '- b: a already covers it. Same job.');
+    assert.deepEqual(asked, ['New:\na: x\n\nOld:\nnone', 'New:\nb: x\n\nOld:\na: x']);
+    assert.equal(await checkOverlaps({ skills: ['b: x'], file, askAgent }), '');
+    assert.equal(asked.length, 2, 'nothing new, so no AI');
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});

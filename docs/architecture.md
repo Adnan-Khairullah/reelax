@@ -18,6 +18,8 @@ The PC always calls the website, never the other way round, so no port on the PC
 5. The website shows the plan. Approving a step makes it a job.
 6. `helper/do.js` gives that one step to an AI agent, working in `work/`, and the result goes back to the website.
 
+`helper/overlaps.js` runs when the helper is turned off. It compares new skills with the rest and only reports. Nothing new means no AI call.
+
 ## Three keys, three doors
 
 | Who | Proof | Can do |
