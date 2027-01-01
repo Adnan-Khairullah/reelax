@@ -305,6 +305,7 @@ async function refresh() {
   if (!state.reels.some(reel => reel.id === selected)) selected = state.reels[0]?.id ?? null;
   const working = state.reels.some(reel => reelState(reel)[0] === 'working');
   root.classList.toggle('lit', state.helper_on);
+  if (state.helper_on && !drifting) drifting = requestAnimationFrame(drift);
   root.classList.toggle('working', working);
   const pc = !state.helper_on ? 'Your PC is off' : working ? 'Your PC is working' : 'Your PC is on';
   if ($('#pc').textContent !== pc) $('#pc').textContent = pc;
@@ -324,9 +325,10 @@ document.addEventListener('visibilitychange', refreshQuietly);
 // Dust drifting through the light
 const canvas = $('#dust'), pen = canvas.getContext('2d');
 const dust = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), size: 1 + Math.random() * 2.4, speed: .4 + Math.random(), turn: Math.random() * 6 }));
+let drifting = 0; // stays 0 while the light is off, so a page left open costs nothing
 function drift(time) {
-  requestAnimationFrame(drift);
-  if (!root.classList.contains('lit') || !canvas.clientWidth) return;
+  drifting = root.classList.contains('lit') ? requestAnimationFrame(drift) : 0;
+  if (!drifting || !canvas.clientWidth) return;
   if (canvas.width !== canvas.clientWidth) { canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; }
   pen.clearRect(0, 0, canvas.width, canvas.height);
   for (const mote of dust) {
@@ -340,6 +342,5 @@ function drift(time) {
     pen.fill();
   }
 }
-requestAnimationFrame(drift);
 
 refresh().catch(err => { if ($('#login').hidden) { showLogin(); $('#login .message').textContent = err.message; } });
