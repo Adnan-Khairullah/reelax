@@ -24,6 +24,7 @@ async function api(method, path, body) {
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && path !== '/api/login') showLogin();
   if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+  if (res.headers.has('X-Now')) clockGap = Date.parse(res.headers.get('X-Now')) - Date.now();
   return data;
 }
 
@@ -292,8 +293,7 @@ let drawnFilm = '';
 async function refresh() {
   clearTimeout(timer);
   timer = setTimeout(refreshQuietly, 4000);
-  const { now: siteTime, ...next } = await api('GET', '/api/state');
-  clockGap = Date.parse(siteTime) - Date.now();
+  const next = await api('GET', '/api/state');
   // Only steps worth doing are shown. Plans made before 27 December also list the others
   for (const reel of next.reels) {
     reel.steps = reel.steps.filter(step => step.status !== 'proposed' || !(step.already_have || /suggest skipping/i.test(step.title)));

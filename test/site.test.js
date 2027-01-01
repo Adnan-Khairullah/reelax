@@ -11,7 +11,7 @@ async function request(method, path, body, headers = { cookie }) {
   const res = await fetch(base + path, {
     method, headers: { ...headers, 'content-type': 'application/json' }, body: body && JSON.stringify(body),
   });
-  return { status: res.status, body: await res.json(), cookie: res.headers.get('set-cookie')?.split(';')[0] };
+  return { status: res.status, body: await res.json().catch(() => null), cookie: res.headers.get('set-cookie')?.split(';')[0], headers: res.headers };
 }
 const asHelper = (path, body = {}) => request('POST', `/api/helper${path}`, body, { authorization: `Bearer ${HELPER_KEY}` });
 const reels = async () => (await request('GET', '/api/state')).body.reels;
@@ -115,14 +115,25 @@ test('a step runs only after approval, once, and its result shows', async () => 
   assert.equal((await asHelper('/next')).body.job, null);
 });
 
+test('an unchanged state is not sent again, but the clock is', async () => {
+  const first = (await request('GET', '/api/state')).headers;
+  const again = () => request('GET', '/api/state', undefined, { cookie, 'if-none-match': first.get('etag'), 'cache-control': 'max-age=0' });
+  const same = await again();
+  assert.equal(same.status, 304);
+  assert.ok(Date.parse(same.headers.get('x-now')) > Date.parse(first.get('x-now')));
+  await request('POST', '/api/links', { text: link('NEWS100000') });
+  assert.equal((await again()).status, 200);
+  await request('DELETE', `/api/reels/${(await reels()).find(reel => reel.code === 'NEWS100000').id}`);
+});
+
 test('an approved step can be stopped before the PC gets it', async () => {
   const reel = await readyReel('HOLD100000', step());
   const [{ id }] = reel.steps;
   const approve = approved => request('POST', `/api/steps/${id}/approval`, { approved });
   await approve(true);
   assert.equal((await asHelper('/next')).body.job, null, 'held back');
-  const { now, reels: [{ steps: [held] }] } = (await request('GET', '/api/state')).body;
-  const left = Date.parse(held.starts_at) - Date.parse(now);
+  const { headers, body: { reels: [{ steps: [held] }] } } = await request('GET', '/api/state');
+  const left = Date.parse(held.starts_at) - Date.parse(headers.get('x-now'));
   assert.ok(left > 5000 && left <= 10_000, `${left} ms left`);
 
   assert.equal((await approve(false)).status, 200);

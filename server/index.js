@@ -62,7 +62,9 @@ app.post('/api/logout', (req, res) => {
 // ─── The website ─────────────────────────────────────────────────────────────
 
 app.get('/api/state', requireLogin, route(async (req, res) => {
-  res.json(await call('site_state'));
+  // The clock goes in a header, so an unchanged state gets an empty 304 answer instead of all the plans again
+  const { now, ...state } = await call('site_state');
+  res.set('X-Now', now).json(state);
 }));
 
 app.post('/api/links', requireLogin, route((req, res) => addLinks(req.body.text, res)));
