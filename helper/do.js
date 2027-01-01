@@ -6,6 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { runAgent } = require('./plan');
+const { saveNote } = require('./save');
 
 const WORK = path.join(__dirname, '..', 'work');
 const SCHEMA = {
@@ -28,6 +29,8 @@ const RULES = `Carry out one step on this Windows 11 PC. The user approved this 
 - result: what was done and where, or the reason it wasn't. Plain English for someone who isn't a programmer. Give only the gist. When it worked: one or two short sentences, at most 30 words. When it isn't finished: at most 4 short sentences, 60 words in all: what went wrong, the real cause (say if you aren't sure), anything left on the PC, and the one thing they need to do next. Leave out notices about yourself, plugins or usage limits.`;
 
 async function doStep({ title, action, source }, minutes = 30) {
+  const saved = saveNote({ title, action, source });
+  if (saved) return saved;
   try {
     fs.mkdirSync(WORK, { recursive: true });
     return await runAgent([

@@ -7,6 +7,7 @@
 ## What it's good for
 
 - **Get the thing set up.** Apps, tools, AI models: it works out the steps and does them on your PC.
+- **Keep the useful info.** Internships and hackathons with the deadline looked up, study notes with mistakes corrected, places, recipes and project ideas. Approve it, and it goes into a list on your PC. If a deadline has passed, it says so instead.
 - **Skip "comment for the link".** It finds the real site or project by itself.
 - **Catch the exaggeration.** It checks what the reel promises. One reel said $2 to $5 per 1,000 views; the company's own page listed about $0.75 to $2.10.
 - **Clear a whole backlog.** Paste many links at once. They wait on the website while your PC is off.
@@ -57,6 +58,12 @@ Double-click **Reelax On** when you want your PC to read reels and do approved s
 
 If something goes wrong, `helper.log` in the project folder says what. To watch it work in a window instead, use `npm run helper`.
 
+## Where saved info goes
+
+Into `Desktop\reelax\saved`, with one file for each kind: `opportunities.md`, `study.md`, `places.md`, `recipes.md` and `ideas.md`. New info is added at the end, so you can edit or delete anything in them. They open in Notepad.
+
+Check a deadline on the official page before you rely on it. Listings sometimes disagree.
+
 ## Share from Instagram on an iPhone
 
 Make this once in the Shortcuts app:
@@ -74,6 +81,7 @@ In Instagram: Share, then Share to, then your shortcut. The key can add links an
 
 - A reel is a stranger's text. The AI that reads it can look at the pictures and search the web. It can't run commands or open your files.
 - The AI that does the work never sees the reel. It gets the title, instructions and link of the one step you approved, exactly as shown on the website.
+- Saving info uses no AI at all: the text you approved is added to the file as it is.
 - It runs in auto mode, where a safety check reviews each action. It can still change your PC, so read a step before you approve it.
 - Wrong passwords are limited to 10 per address every 15 minutes.
 - If your PC stops in the middle of a step, the step is marked as failed and is never repeated by itself.

@@ -173,3 +173,27 @@ test('removes only new skills that repeat others, and asks nothing when none are
     assert.equal(asked, 2, 'a failed check is done again');
   } finally { fs.rmSync(dir, { recursive: true }); }
 });
+
+test('saves info from a reel in the right list, once, and leaves other steps alone', () => {
+  const { toSaveStep, saveNote } = require('../helper/save');
+  const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'saved-'));
+  const folder = path.join(dir, 'new');
+  const info = (save, title) => toSaveStep({ title, why: 'w', action: 'Deadline: 14 Feb 2027\r\n- Free', source: 'https://a.test/', save }, 'https://reel.test/');
+  try {
+    const first = info('opportunities', 'Summer\n## internship');
+    assert.equal(first.save, undefined);
+    assert.equal(first.action, 'Save to opportunities.md:\n\nDeadline: 14 Feb 2027\n- Free\n\nReel: https://reel.test/');
+    assert.match(saveNote(first, folder).result, /^Saved in .*opportunities\.md\.$/);
+    assert.match(saveNote(first, folder).result, /already/);
+    assert.equal(saveNote(info('opportunities', 'Second'), folder).ok, true);
+    const body = 'Deadline: 14 Feb 2027\n- Free\n\nReel: https://reel.test/\nSource: https://a.test/\n\n';
+    assert.equal(fs.readFileSync(path.join(folder, 'opportunities.md'), 'utf8'), `## Summer ## internship\n\n${body}## Second\n\n${body}`);
+
+    for (const action of [info('', 'x').action, 'Save to ../evil.md:\n\nx', 'Save to other.md:\n\nx']) assert.equal(saveNote({ title: 'x', action, source: '' }, folder), null);
+    assert.deepEqual(fs.readdirSync(folder), ['opportunities.md']);
+
+    fs.mkdirSync(path.join(folder, 'study.md')); // can't be written to
+    assert.deepEqual([saveNote(info('study', 'x'), folder).ok], [false]);
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});

@@ -117,7 +117,7 @@ async function readReel(link, dir) {
   if (!code) throw new Error("That isn't an Instagram reel or post link.");
   if (code.startsWith('share_')) code = await openShareLink(code);
   const { pages, ...reel } = findReel(await loadPage(code, dir), code);
-  return { ...reel, ...await readPages(pages, dir) };
+  return { ...reel, link: `https://www.instagram.com/reel/${code}/`, ...await readPages(pages, dir) };
 }
 
 async function readPages(pages, dir) {

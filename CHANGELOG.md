@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-01
+
+- Reels don't have to be about tools any more. Internships, hackathons, study topics, places, recipes and project ideas become steps that save the info in a list on your PC.
+- Deadlines are looked up. If one has passed, the plan says so and offers nothing to save.
+
 ## 2026-12-27
 
 - Instagram posts work too, with one picture or many pages. Every page is read, also pages that are videos.

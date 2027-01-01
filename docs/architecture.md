@@ -16,7 +16,7 @@ The PC always calls the website, never the other way round, so no port on the PC
 3. `helper/read.js` opens the reel in an invisible Chrome, finds it by its code, downloads the video, takes 12 pictures and writes down the speech with ffmpeg. A post goes the same way: each picture page becomes one image, and each video page gives 6 pictures and its speech. If Instagram shows fewer pages than the post has, reading fails instead of planning from half of it.
 4. `helper/plan.js` gives that to an AI that can only look at the pictures and search the web. GitHub links in the plan are opened once to check they exist.
 5. The website shows the plan. Approving a step makes it a job.
-6. `helper/do.js` gives that one step to an AI agent, working in `work/`, and the result goes back to the website.
+6. `helper/do.js` gives that one step to an AI agent, working in `work/`, and the result goes back to the website. A step that saves info skips the AI: `helper/save.js` adds the approved text to a list in `Desktop\reelax\saved`. The first line of the step, such as `Save to places.md:`, says which list, so the website and database treat it like any other step.
 
 `helper/overlaps.js` runs when the helper is turned off. It compares skills added since the last check with the rest and removes the repeats: skills to the Recycle Bin, plugins switched off. The code only lets new ones go, whatever the AI answers. Nothing new means no AI call.
 
