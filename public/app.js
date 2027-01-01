@@ -23,7 +23,7 @@ async function api(method, path, body) {
   }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && path !== '/api/login') showLogin();
-  if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Something went wrong. Please try again.'), { status: res.status });
   if (res.headers.has('X-Now')) clockGap = Date.parse(res.headers.get('X-Now')) - Date.now();
   return data;
 }
@@ -61,8 +61,8 @@ $('#logout').addEventListener('click', () => api('POST', '/api/logout').then(sho
 // ─── Adding links ────────────────────────────────────────────────────────────
 
 onSubmit($('#add'), async () => {
-  const { added, repeated, wrong } = await api('POST', '/api/links', { text: $('#links').value });
-  $('#links').value = '';
+  const { added, repeated, wrong, rejected } = await api('POST', '/api/links', { text: $('#links').value });
+  $('#links').value = rejected.join('\n');
   if (added) selected = null; // the newest reel goes in the gate
   await refresh();
   return [
@@ -150,6 +150,15 @@ onClick($('#remove'), async () => {
   selected = null;
 });
 
+// Waits for all the calls, then reports the first that failed
+async function together(calls) {
+  const failed = (await Promise.allSettled(calls)).find(result => result.status === 'rejected');
+  if (failed) throw failed.reason;
+}
+
+const unread = () => state.reels.filter(reel => reel.status === 'failed');
+onClick($('#retry-all'), () => together(unread().map(reel => api('POST', `/api/reels/${reel.id}/retry`))));
+
 // Not the ones your PC is working on or is about to
 const beingWorkedOn = reel => state.helper_on && reelState(reel)[0] === 'working'; // a job cut off long ago isn't
 const removable = () => state.reels.filter(reel => !beingWorkedOn(reel) && reelState(reel)[0] !== 'waiting');
@@ -158,9 +167,7 @@ onClick($('#remove-all'), async () => {
   if (!confirm(`Remove all reels and their plans from the website, also the ones you haven't decided on? This can't be undone. Reels waiting for your PC and anything already done on your PC stay.`)) return;
   // Removing some can bring older ones into view, so go on until none are left
   while (removable().length) {
-    const results = await Promise.allSettled(removable().map(reel => api('DELETE', `/api/reels/${reel.id}`)));
-    const failed = results.find(result => result.status === 'rejected');
-    if (failed) throw failed.reason;
+    await together(removable().map(reel => api('DELETE', `/api/reels/${reel.id}`)));
     await refresh();
   }
 });
@@ -194,7 +201,7 @@ function drawStep(step) {
       : el('p', { className: 'action', textContent: step.action }),
     step.source
       ? el('p', {}, el('a', { href: step.source, textContent: step.source, target: '_blank', rel: 'noopener noreferrer' }),
-        step.source_ok === false && ' (this link did not open)')
+        step.source_ok === false && ' (this link did not open)', step.source_ok === null && ' (not checked)')
       : el('p', { className: 'from', textContent: 'No official link was found for this.' }),
     (words || button) && el('div', { className: 'controls' }, words && el('span', { className: 'state', textContent: words }), button),
     step.result && el('p', { className: 'result', textContent: step.result }));
@@ -236,12 +243,14 @@ function drawPlan() {
   $('#tidy').hidden = !reel;
   $('#remove').hidden = !reel || beingWorkedOn(reel);
   $('#remove-all').hidden = !removable().length;
+  $('#retry-all').hidden = unread().length < 2;
   const now = JSON.stringify([reel, state.helper_on, doneSteps().map(step => step.id)]);
   if (now === shown) return;
   const before = shown && JSON.parse(shown)[0];
   const sameReel = before?.id === reel?.id;
   const details = sameReel && plan.querySelector('details.spoken');
   const open = details ? details.open : matchMedia('(min-width: 62rem)').matches;
+  const openSteps = sameReel ? [...plan.querySelectorAll('.step details[open]')].map(node => node.closest('.step').dataset.id) : [];
   shown = now;
 
   if (!reel) {
@@ -275,6 +284,7 @@ function drawPlan() {
   if (['waiting', 'reading'].includes(reel.status)) parts.push(drawHow());
   parts.push(el('div', { className: 'controls end' }, link));
   plan.replaceChildren(...parts.filter(Boolean));
+  for (const node of plan.querySelectorAll('.step details')) node.open = openSteps.includes(node.closest('.step').dataset.id);
 
   if (!sameReel || before.status !== reel.status) {
     plan.classList.remove('fresh');
@@ -289,11 +299,21 @@ function drawPlan() {
 
 // ─── Keeping up to date ──────────────────────────────────────────────────────
 
+function showPc(words) {
+  if ($('#pc').textContent !== words) $('#pc').textContent = words;
+}
+
 let drawnFilm = '';
 async function refresh() {
   clearTimeout(timer);
   timer = setTimeout(refreshQuietly, 4000);
-  const next = await api('GET', '/api/state');
+  const next = await api('GET', '/api/state').catch(err => {
+    if (err.status !== 401) {
+      showPc("Can't reach the website. Trying again…");
+      root.classList.remove('lit', 'working');
+    }
+    throw err;
+  });
   // Only steps worth doing are shown. Plans made before 27 December also list the others
   for (const reel of next.reels) {
     reel.steps = reel.steps.filter(step => step.status !== 'proposed' || !(step.already_have || /suggest skipping/i.test(step.title)));
@@ -307,8 +327,7 @@ async function refresh() {
   root.classList.toggle('lit', state.helper_on);
   if (state.helper_on && !drifting) drifting = requestAnimationFrame(drift);
   root.classList.toggle('working', working);
-  const pc = !state.helper_on ? 'Your PC is off' : working ? 'Your PC is working' : 'Your PC is on';
-  if ($('#pc').textContent !== pc) $('#pc').textContent = pc;
+  showPc(!state.helper_on ? 'Your PC is off' : working ? 'Your PC is working' : 'Your PC is on');
   const now = JSON.stringify([state, selected]);
   if (now !== drawnFilm) { drawnFilm = now; drawFilm(); }
   drawPlan();
@@ -343,4 +362,4 @@ function drift(time) {
   }
 }
 
-refresh().catch(err => { if ($('#login').hidden) { showLogin(); $('#login .message').textContent = err.message; } });
+refresh().catch(() => {});

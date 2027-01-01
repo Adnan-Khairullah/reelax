@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { findReel } = require('../helper/read');
-const { reelCode } = require('../server/link');
+const { reelCode, findCodes } = require('../server/link');
 
 test('accepts reel links in the forms Instagram shares', () => {
   for (const link of [
@@ -27,6 +27,14 @@ test('refuses anything else', () => {
     'https://www.instagram.com/share/', 'https://www.instagram.com/share/reel/', 'https://evil.test/share/ENm4lvnBf',
     'https://www.instagram.com/reel/DgxqoPSTMrN/../../x', 'https://www.instagram.com/reel/a"b&calc/',
   ]) assert.equal(reelCode(link), null, String(link));
+});
+
+test('links without https:// count, and what is not a reel is handed back', () => {
+  const good = ['instagram.com/reel/AAAAA11111/?igsh=1', 'www.instagram.com/p/BBBBB22222', 'm.instagram.com/reel/CCCCC33333/', 'Instagram.com/reel/DDDDD44444'];
+  assert.deepEqual(findCodes(`see ${good.join(', ')}`), { codes: ['AAAAA11111', 'BBBBB22222', 'CCCCC33333', 'DDDDD44444'], rejected: [] });
+  const bad = ['https://evil.test/www.instagram.com/reel/EEEEE55555', 'notinstagram.com/reel/FFFFF66666', 'instagram.com/someone'];
+  assert.deepEqual(findCodes(bad.join(' ')), { codes: [], rejected: bad });
+  assert.deepEqual(findCodes('evil.test/www.instagram.com/reel/EEEEE55555').codes, []);
 });
 
 const page = data => `<title>Instagram</title><script type="application/json" data-x>${JSON.stringify(data)}</script>`;

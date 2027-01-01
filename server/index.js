@@ -31,11 +31,11 @@ function readId(req) {
 }
 
 async function addLinks(text, res) {
-  const { codes, wrong } = findCodes(text);
+  const { codes, rejected } = findCodes(text);
   if (!codes.length) return res.status(400).json({ error: 'No Instagram reel or post link found' });
   if (codes.length > MAX_LINKS) return res.status(400).json({ error: `Send up to ${MAX_LINKS} links at a time` });
   const added = await call('add_reels', { p_codes: codes });
-  res.json({ added, repeated: codes.length - added, wrong });
+  res.json({ added, repeated: codes.length - added, wrong: rejected.length, rejected });
 }
 
 // ─── Signing in ──────────────────────────────────────────────────────────────
@@ -105,8 +105,9 @@ helper.post('/off', route(async (req, res) => {
   res.json({ success: true });
 }));
 
+// Invisible characters go, so the owner sees everything a step says before approving it.
 // toWellFormed: a cut can split an emoji, and the database refuses half of one
-const clip = (value, max = 4000) => (typeof value === 'string' ? value.replaceAll('\0', '').slice(0, max).toWellFormed() : '');
+const clip = (value, max = 4000) => (typeof value === 'string' ? value.replace(/(?![\n\t])[\p{Cc}\p{DI}]/gu, '').slice(0, max).toWellFormed() : '');
 
 helper.post('/reels/:id', route(async (req, res) => {
   const { plan, error } = req.body;

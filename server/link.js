@@ -9,11 +9,11 @@ function reelCode(link) {
   return /^\/(?:(?!share\/)[\w.]+\/)?(?:reels?|p|tv)\/([\w-]{5,40})\/?$/.exec(url.pathname)?.[1] ?? null;
 }
 
-// Finds every reel in pasted text, however the links are separated
+// Finds every reel in pasted text, however the links are separated. Instagram links may lack the https://
 function findCodes(text) {
-  const links = String(text).match(/https?:\/\/[^\s<>"',;]+/g) ?? [];
-  const codes = links.map(reelCode);
-  return { codes: [...new Set(codes.filter(Boolean))], wrong: codes.filter(code => !code).length };
+  const links = String(text).match(/(?:https?:\/\/|(?<![^\s<>"',;])[\w.-]*instagram\.com\/)[^\s<>"',;]+/gi) ?? [];
+  const codes = links.map(link => reelCode(/^https?:/i.test(link) ? link : `https://${link}`));
+  return { codes: [...new Set(codes.filter(Boolean))], rejected: links.filter((link, i) => !codes[i]) };
 }
 
 module.exports = { reelCode, findCodes };

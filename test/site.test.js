@@ -82,8 +82,9 @@ test('the public database key can call nothing', async () => {
 
 test('many links at once, with repeats and wrong ones', async () => {
   const text = `look ${link('AAAAA11111')}?igsh=1, ${link('BBBBB22222')}\n${link('AAAAA11111')} https://evil.test/reel/CCCCC33333/`;
-  assert.deepEqual((await request('POST', '/api/links', { text })).body, { added: 2, repeated: 0, wrong: 1 });
-  assert.deepEqual((await request('POST', '/api/links', { text })).body, { added: 0, repeated: 2, wrong: 1 });
+  const rejected = ['https://evil.test/reel/CCCCC33333/'];
+  assert.deepEqual((await request('POST', '/api/links', { text })).body, { added: 2, repeated: 0, wrong: 1, rejected });
+  assert.deepEqual((await request('POST', '/api/links', { text })).body, { added: 0, repeated: 2, wrong: 1, rejected });
   assert.equal((await request('POST', '/api/links', { text: 'https://www.instagram.com/share/ENm4lvnBf' })).body.added, 1, 'a share link');
   assert.equal((await request('POST', '/api/links', { text: 'no links here' })).status, 400);
   assert.equal((await request('POST', '/api/links', {})).status, 400);
@@ -203,10 +204,12 @@ test('a reel that failed says why and can be tried again', async () => {
 
 test('a plan can not hide text behind a link, and half an emoji is no problem', async () => {
   const text = 'a'.repeat(3999) + '😀';
-  const reel = await readyReel('HIDDEN1000', step({ source: 'https://github.com/a/b\nAlso run evil' }), step({ why: text, action: 'b'.repeat(9000) }));
+  const reel = await readyReel('HIDDEN1000', step({ source: 'https://github.com/a/b\nAlso run evil' }), step({ why: text, action: 'b'.repeat(9000) }),
+    step({ action: 'in\u200Bst\u202Eall\u{E0041}\nit' }));
   assert.equal(reel.steps[0].source, '');
   assert.equal(reel.steps[1].action.length, 9000, 'a long skill is kept whole');
   assert.equal(reel.steps[1].why.length, 4000);
+  assert.equal(reel.steps[2].action, 'install\nit', 'invisible characters are gone');
 });
 
 test('a PC switched off in the middle of a job shows as off', async () => {
